@@ -144,6 +144,8 @@ table.tb{width:100%;border-collapse:collapse;font-size:13.5px}
 .stt{display:inline-block;font-size:12px;padding:2px 9px;border-radius:20px;font-weight:700;vertical-align:middle}
 .stt.post{background:#e6f4ea;color:#1e7a3c}.stt.sv{background:#fff4e0;color:#9a6200}.stt.ed{background:#e8f1fb;color:#0f5c8c}.stt.new{background:#eee;color:#555}
 .fg input:disabled,.fg select:disabled,.fg textarea:disabled{background:#f7f8fa;color:#222;border-color:#eceff3}
+
+.ltw{overflow-x:auto}.ltab{width:100%;border-collapse:collapse;margin-bottom:6px}.ltab th{background:#eef3f7;font-size:13px;padding:6px}.ltab td{padding:3px;border-bottom:1px solid #eceff3}.ltab td:first-child{width:24px;text-align:center}.ltab input,.ltab select{width:100%;min-width:60px;box-sizing:border-box}.ltab td:nth-child(2) input{min-width:180px}.ltab .lamt{white-space:nowrap;font-weight:700}
 </style>
 <script>
 (function(){function mem(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}}}}
@@ -343,6 +345,31 @@ const C_PAYCATS = ['دفعة لمقاول باطن', 'سداد مورد', 'رو�
 const T_PAYCATS = ['سداد مورد', 'رواتب إدارية', 'إيجار', 'مصروفات إدارية', 'رسوم حكومية', 'أخرى'];
 const SETTLE = ['دفعة لمقاول باطن', 'سداد مورد'];
 
+
+/* ================== فواتير المبيعات (فاتورة ببنود حرة) ================== */
+const LINE0 = () => [{desc: '', qty: 1, price: '', vatOn: 'نعم'}];
+const salesLines = r => (r.lines || []).filter(l => String(l.desc || '').trim() && n(l.qty) > 0 && n(l.price) > 0);
+function salesCalc(r) {
+  const L = salesLines(r), amt = r2(sum(L, l => r2(n(l.qty) * n(l.price)))), std = r2(sum(L.filter(l => l.vatOn !== 'لا'), l => r2(n(l.qty) * n(l.price))));
+  const vat = vatOf(std); return {amt, vat, total: r2(amt + vat)};
+}
+const salesEnt = (co, clientsK) => ({
+  t: 'فواتير المبيعات', co, lbl: 'no',
+  f: [NO(), DT('تاريخ الفاتورة'), f('client', 'العميل', 'ref', {ref: clientsK, req: 1}), f('method', 'طريقة الدفع', 'sel', {opts: MET3, def: 'آجل'}), f('lines', 'بنود الفاتورة', 'lines', {wide: 1, def: LINE0}), NOTES()],
+  cols: ['no', 'date', 'client', 'method', 'amt', 'vat', 'total'], sum: ['amt', 'vat', 'total'],
+  calc: salesCalc,
+  check: r => salesLines(r).length ? ((r.lines || []).some(l => String(l.desc || '').trim() && !(n(l.qty) > 0 && n(l.price) > 0)) ? 'أكمل الكمية والسعر لكل بند في الفاتورة' : '') : 'أضف بنداً واحداً على الأقل (البيان والكمية والسعر)',
+  print: r => salesPrint(co, clientsK, r)
+});
+function salesPrint(co, clientsK, r) {
+  const cl = Store.get(clientsK, r.client) || {}, c = salesCalc(r);
+  const rows = salesLines(r).map((l, i) => { const a = r2(n(l.qty) * n(l.price)), v = vatOf(a, l.vatOn); return `<tr><td>${i + 1}</td><td>${esc(l.desc)}</td><td class="n">${esc(l.qty)}</td><td class="n">${fmt(l.price)}</td><td class="n">${fmt(a)}</td><td class="n">${l.vatOn === 'لا' ? '0' : rate()}%</td><td class="n">${fmt(v)}</td></tr>`; }).join('');
+  return docHead(co, 'مسودة فاتورة') + infoTable([['رقم الفاتورة', (co === 'c' ? 'SB-' : 'SR-') + r.no], ['التاريخ', r.date], ['العميل', cl.name || ''], ['الرقم الضريبي للعميل', cl.vatno || ''], ['الجوال', cl.phone || ''], ['طريقة الدفع', r.method || '']]) +
+    `<table><tr><th>#</th><th>البيان</th><th>الكمية</th><th>سعر الوحدة</th><th>المبلغ قبل الضريبة</th><th>النسبة</th><th>الضريبة</th></tr>${rows}
+    <tr class="tot"><td colspan="4">الإجمالي</td><td class="n">${fmt(c.amt)}</td><td></td><td class="n">${fmt(c.vat)}</td></tr><tr class="tot"><td colspan="6">الإجمالي شامل الضريبة</td><td class="n">${fmt(c.total)}</td></tr></table>
+    <div class="words">${tafqeet(c.total)}</div>${r.notes ? `<div class="words">ملاحظات: ${esc(r.notes)}</div>` : ''}<div class="words">مسودة غير صادرة — الفاتورة الضريبية الإلكترونية تصدر من زر «🧾 فاتورة».</div>` + sigs('المحاسب', 'المدير العام', 'استلام العميل');
+}
+
 const ENT = {
   /* ---------- المقاولات ---------- */
   c_clients: {t: 'عملاء المقاولات', co: 'c', lbl: 'name', f: clientFields(), cols: ['name', 'phone', 'vatno', 'city', 'district']},
@@ -423,6 +450,7 @@ const ENT = {
     cols: ['no', 'date', 'project', 'type', 'amount', 'vat', 'total', 'method', 'desc'], sum: ['amount', 'vat', 'total'],
     calc: r => { const vat = vatOf(r.amount, r.vatOn); return {vat, total: r2(n(r.amount) + vat)}; }
   },
+  c_sales: salesEnt('c', 'c_clients'),
   c_receipts: receiptEnt('c', 'c_clients', true),
   c_payments: paymentEnt('c', C_PAYCATS, true),
 
@@ -474,6 +502,7 @@ const ENT = {
     cols: ['no', 'date', 'driver', 'type', 'month', 'amount', 'method', 'notes'], sum: ['amount'],
     print: r => voucherPrint('t', 'سند صرف - ' + r.type, r, 'يُصرف إلى السائق', refName('t_drivers', r.driver))
   },
+  t_sales: salesEnt('t', 't_clients'),
   t_receipts: receiptEnt('t', 't_clients', false),
   t_payments: paymentEnt('t', T_PAYCATS, false)
 };
@@ -546,6 +575,8 @@ const PAYCODE = {'نقدي': '10', 'بنك': '42', 'آجل': '30'};
 
 /* مصادر الفواتير: كل مصدر يُرجع بيانات الفاتورة */
 const EINV_SRC = {
+  c_sales: r => ({co: 'c', ck: 'c_clients', cid: r.client, lines: salesLines(r).map(l => ({name: l.desc, qty: n(l.qty), price: n(l.price), vr: l.vatOn === 'لا' ? 0 : rate()})), allow: 0, note: r.notes || '', pay: r.method}),
+  t_sales: r => ({co: 't', ck: 't_clients', cid: r.client, lines: salesLines(r).map(l => ({name: l.desc, qty: n(l.qty), price: n(l.price), vr: l.vatOn === 'لا' ? 0 : rate()})), allow: 0, note: r.notes || '', pay: r.method}),
   c_certs: r => { const p = Store.get('c_projects', r.project) || {}; return {co: 'c', ck: 'c_clients', cid: p.client, lines: [{name: `أعمال منفذة - مستخلص رقم ${r.no} - مشروع ${p.name || ''}${r.from ? ` (من ${r.from} إلى ${r.to})` : ''}`, qty: 1, price: n(r.work), vr: rate()}], allow: r2(n(r.adv) + n(r.ded)), allowReason: 'استرداد دفعة مقدمة وخصومات', note: r.desc || '', pay: 'آجل', extra: n(r.ret) ? `محتجزات ضمان أعمال ${n(r.ret)}% تُستقطع من الدفع: ${fmt(certCalc(r).retAmt)} ريال` : '', ok: okCert(r) ? '' : 'لا يمكن إصدار فاتورة لمستخلص حالته مسودة أو مرفوض'}; },
   c_advances: r => { const p = Store.get('c_projects', r.project) || {}; return {co: 'c', ck: 'c_clients', cid: p.client, lines: [{name: `دفعة مقدمة عن عقد مشروع ${p.name || ''}`, qty: 1, price: n(r.amount), vr: rate()}], allow: 0, note: r.notes || '', pay: r.method}; },
   t_trips: r => ({co: 't', ck: 't_clients', cid: r.client, lines: [tripLine(r)], allow: 0, note: r.notes || '', pay: 'آجل', ok: r.status === 'ملغاة' ? 'الرحلة ملغاة' : r.ginv ? 'هذه الرحلة مشمولة في فاتورة مجمعة صادرة' : ''}),
@@ -652,7 +683,7 @@ function einvPage() {
   return `<div class="ph1"><span class="badge ${coNow()}">${esc(Store.set.names[coNow()])}</span><h2>الفواتير الإلكترونية</h2><button class="btn s" onclick="exportEinv()">⬇ Excel</button>${closeBtn()}</div>
   <div class="kpis"><div class="kpi"><div class="l">فواتير المقاولات</div><div class="v">${sl('c').length}</div></div><div class="kpi t"><div class="l">فواتير النقليات</div><div class="v">${sl('t').length}</div></div>
   <div class="kpi g"><div class="l">جاهزية بيانات المقاولات</div><div class="v" style="font-size:16px">${ready('c') ? '✅ مكتملة' : '⚠️ ناقصة'}</div></div><div class="kpi g"><div class="l">جاهزية بيانات النقليات</div><div class="v" style="font-size:16px">${ready('t') ? '✅ مكتملة' : '⚠️ ناقصة'}</div></div></div>
-  <div class="note">• تصدر الفاتورة الإلكترونية من زر <b>«🧾 فاتورة»</b> في شاشات: مستخلصات العملاء، الدفعات المقدمة، الرحلات، الفواتير المجمعة.<br>• كل فاتورة تُقفل بعد إصدارها، ولها رقم تسلسلي ورمز UUID وعدّاد وبصمة مرتبطة بالفاتورة السابقة، وملف XML بالصيغة المعتمدة (UBL 2.1)، ورمز QR.<br>• العميل الذي له رقم ضريبي تصدر له <b>فاتورة ضريبية</b>، ومن ليس له رقم ضريبي تصدر له <b>فاتورة ضريبية مبسطة</b>.<br>• للتصحيح أو الإلغاء أصدر <b>إشعاراً دائناً</b>، وللزيادة <b>إشعاراً مدينياً</b>، من الأزرار بجانب كل فاتورة.${ready('c') && ready('t') ? '' : '<br>• <b style="color:#c0392b">أكمل الرقم الضريبي والعنوان الوطني للمؤسستين من الإعدادات قبل إصدار أول فاتورة.</b>'}</div>
+  <div class="note">• تصدر الفاتورة الإلكترونية من زر <b>«🧾 فاتورة»</b> في شاشات: <b>فواتير المبيعات</b>، مستخلصات العملاء، الدفعات المقدمة، الرحلات، الفواتير المجمعة.<br>• كل فاتورة تُقفل بعد إصدارها، ولها رقم تسلسلي ورمز UUID وعدّاد وبصمة مرتبطة بالفاتورة السابقة، وملف XML بالصيغة المعتمدة (UBL 2.1)، ورمز QR.<br>• العميل الذي له رقم ضريبي تصدر له <b>فاتورة ضريبية</b>، ومن ليس له رقم ضريبي تصدر له <b>فاتورة ضريبية مبسطة</b>.<br>• للتصحيح أو الإلغاء أصدر <b>إشعاراً دائناً</b>، وللزيادة <b>إشعاراً مدينياً</b>، من الأزرار بجانب كل فاتورة.${ready('c') && ready('t') ? '' : '<br>• <b style="color:#c0392b">أكمل الرقم الضريبي والعنوان الوطني للمؤسستين من الإعدادات قبل إصدار أول فاتورة.</b>'}</div>
   <div class="flt">
   <input placeholder="🔍 رقم الفاتورة أو العميل" value="${esc(ELS.q)}" oninput="ELS.q=this.value;$('#elt').innerHTML=einvTable()">
   من <input type="date" value="${ELS.from}" onchange="ELS.from=this.value;$('#elt').innerHTML=einvTable()"> إلى <input type="date" value="${ELS.to}" onchange="ELS.to=this.value;$('#elt').innerHTML=einvTable()"></div>
@@ -673,8 +704,8 @@ const notesOf = (co, p) => Store.all('einv').filter(x => x.co === co && x.kind !
 const coNow = () => sessionStorage.getItem(APP + '_co') || 'c';
 const NAV = [
   ['g', 'عام', [['home', '🏠 الرئيسية']]],
-  ['c', 'بنود التنمية للمقاولات', [['c_projects', '🏗️ المشاريع'], ['c_clients', '👥 العملاء'], ['c_advances', '💰 الدفعات المقدمة'], ['c_certs', '📄 مستخلصات العملاء'], ['c_subs', '👷 مقاولو الباطن'], ['c_subcon', '📝 عقود الباطن'], ['c_sub_advances', '💸 دفعات مقدمة للباطن'], ['c_sub_certs', '📑 مستخلصات الباطن'], ['c_items', '📦 أصناف المخزن'], ['c_stock_in', '⬇️ توريد للمخزن'], ['c_stock_out', '⬆️ صرف للمشاريع'], ['c_expenses', '🧾 مصروفات المشاريع'], ['c_receipts', '📥 سندات القبض'], ['c_payments', '📤 سندات الصرف'], ['rep_c', '📊 تقارير المقاولات']]],
-  ['t', 'ربوع الجود للنقليات', [['t_trips', '🚚 الرحلات'], ['t_invoices', '🧾 الفواتير المجمعة'], ['t_vehicles', '🚛 سجل السيارات'], ['t_drivers', '🪪 سجل السائقين'], ['t_clients', '👥 العملاء'], ['t_vexp', '⛽ مصروفات السيارات'], ['t_dmov', '💵 رواتب وسلف السائقين'], ['t_receipts', '📥 سندات القبض'], ['t_payments', '📤 سندات الصرف'], ['rep_t', '📊 تقارير النقليات']]],
+  ['c', 'بنود التنمية للمقاولات', [['c_sales', '🧾 فواتير المبيعات'], ['c_projects', '🏗️ المشاريع'], ['c_clients', '👥 العملاء'], ['c_advances', '💰 الدفعات المقدمة'], ['c_certs', '📄 مستخلصات العملاء'], ['c_subs', '👷 مقاولو الباطن'], ['c_subcon', '📝 عقود الباطن'], ['c_sub_advances', '💸 دفعات مقدمة للباطن'], ['c_sub_certs', '📑 مستخلصات الباطن'], ['c_items', '📦 أصناف المخزن'], ['c_stock_in', '⬇️ توريد للمخزن'], ['c_stock_out', '⬆️ صرف للمشاريع'], ['c_expenses', '🧾 مصروفات المشاريع'], ['c_receipts', '📥 سندات القبض'], ['c_payments', '📤 سندات الصرف'], ['rep_c', '📊 تقارير المقاولات']]],
+  ['t', 'ربوع الجود للنقليات', [['t_sales', '🧾 فواتير المبيعات'], ['t_trips', '🚚 الرحلات'], ['t_invoices', '🧾 الفواتير المجمعة'], ['t_vehicles', '🚛 سجل السيارات'], ['t_drivers', '🪪 سجل السائقين'], ['t_clients', '👥 العملاء'], ['t_vexp', '⛽ مصروفات السيارات'], ['t_dmov', '💵 رواتب وسلف السائقين'], ['t_receipts', '📥 سندات القبض'], ['t_payments', '📤 سندات الصرف'], ['rep_t', '📊 تقارير النقليات']]],
   ['g', 'عام', [['einv', '🧾 الفواتير الإلكترونية'], ['vat', '🧮 إقرار ضريبة القيمة المضافة'], ['alerts', '🔔 التنبيهات'], ['settings', '⚙️ الإعدادات والنسخ الاحتياطي']]]
 ];
 let CUR = 'home';
@@ -777,6 +808,7 @@ function drawForm() {
     if (fd.t === 'auto') return `<input data-k="${fd.k}" value="${esc(v)}" readonly>`;
     if (fd.t === 'sel') return `<select ${a}>${fd.req ? '' : '<option value=""></option>'}${fd.opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     if (fd.t === 'ref') { const list = Store.all(fd.ref).slice().sort((p, q) => String(p[ENT[fd.ref].lbl]).localeCompare(String(q[ENT[fd.ref].lbl]), 'ar')); return `<select ${a}><option value="">— اختر —</option>${list.map(o => `<option value="${o.id}" ${o.id === v ? 'selected' : ''}>${esc(o[ENT[fd.ref].lbl])}</option>`).join('')}</select>${list.length || !edit ? '' : `<small style="color:#c0392b">أضف ${ENT[fd.ref].t} أولاً</small>`}`; }
+    if (fd.t === 'lines') return linesHTML(r[fd.k] || [], edit);
     if (fd.t === 'area') return `<textarea ${a} rows="2">${esc(v)}</textarea>`;
     const ty = {num: 'number', pct: 'number', date: 'date', month: 'month'}[fd.t] || 'text';
     return `<input ${a} type="${ty}" ${ty === 'number' ? 'step="any"' : ''} value="${esc(v)}">`;
@@ -793,10 +825,19 @@ function drawForm() {
   $('#modal').classList.remove('hide'); updCalc();
   if (edit) { const first = $('#mform input:not([readonly]):not([disabled]),#mform select:not([disabled])'); if (first) first.focus(); }
 }
+function linesHTML(L, edit) {
+  const dis = edit ? '' : 'disabled';
+  if (!L.length && edit) L = LINE0();
+  return `<div class="ltw"><table class="ltab"><thead><tr><th>#</th><th>البيان / الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>ضريبة</th><th>المبلغ</th>${edit ? '<th></th>' : ''}</tr></thead><tbody>${L.map((l, i) => `<tr data-row="${i}"><td>${i + 1}</td><td><input data-ln="desc" value="${esc(l.desc || '')}" ${dis}></td><td><input data-ln="qty" type="number" step="any" value="${esc(l.qty ?? '')}" ${dis}></td><td><input data-ln="price" type="number" step="any" value="${esc(l.price ?? '')}" ${dis}></td><td><select data-ln="vatOn" ${dis}>${YN.map(o => `<option ${o === (l.vatOn || 'نعم') ? 'selected' : ''}>${o}</option>`).join('')}</select></td><td class="n lamt">${fmt(r2(n(l.qty) * n(l.price)))}</td>${edit ? `<td><button type="button" class="btn r sm" onclick="lnDel(${i})">✖</button></td>` : ''}</tr>`).join('')}</tbody></table></div>${edit ? '<button type="button" class="btn s sm" onclick="lnAdd()">＋ إضافة بند</button>' : ''}`;
+}
+function lnAdd() { readForm(); EDIT.r.lines.push({desc: '', qty: 1, price: '', vatOn: 'نعم'}); drawForm(); const rows = document.querySelectorAll('#mform tr[data-row]'); const el = rows[rows.length - 1] && rows[rows.length - 1].querySelector('[data-ln="desc"]'); if (el) el.focus(); }
+function lnDel(i) { readForm(); EDIT.r.lines.splice(i, 1); if (!EDIT.r.lines.length) EDIT.r.lines = LINE0(); drawForm(); }
 function readForm() {
+  if (ENT[EDIT.k].f.some(x => x.t === 'lines')) EDIT.r.lines = [...document.querySelectorAll('#mform tr[data-row]')].map(tr => { const o = {}; tr.querySelectorAll('[data-ln]').forEach(el => { o[el.dataset.ln] = ['qty', 'price'].includes(el.dataset.ln) && el.value !== '' ? Number(el.value) : el.value; }); return o; });
   document.querySelectorAll('#mform [data-k]').forEach(el => { const fd = fieldOf(EDIT.k, el.dataset.k); let v = el.value; if ((fd.t === 'num' || fd.t === 'pct' || fd.t === 'auto') && v !== '') v = Number(v); EDIT.r[fd.k] = v; });
 }
 function formChange(e) {
+  if (e.target.dataset && e.target.dataset.ln) { readForm(); const tr = e.target.closest('tr'), i = +tr.dataset.row, l = EDIT.r.lines[i] || {}; tr.querySelector('.lamt').textContent = fmt(r2(n(l.qty) * n(l.price))); updCalc(); return; }
   if (!e.target.dataset || !e.target.dataset.k) return;
   readForm(); const E = ENT[EDIT.k];
   if (E.hook && e.type === 'change' || E.hook && e.target.dataset.k === 'work') {
@@ -851,14 +892,14 @@ function homePage() {
    <div class="kpi"><div class="l">مستحق على العملاء</div><div class="v">${fmt(recvC)}</div></div>
    <div class="kpi"><div class="l">رصيد الصندوق</div><div class="v">${fmt(cb.endCash)}</div></div>
    <div class="kpi"><div class="l">رصيد البنك</div><div class="v">${fmt(cb.endBank)}</div></div></div>
-   <button class="btn" onclick="go('c_certs');openForm('c_certs')">＋ مستخلص جديد</button> <button class="btn s" onclick="go('c_projects')">المشاريع</button> <button class="btn s" onclick="go('c_stock_out')">صرف مواد</button></div>` : `<div class="card"><h4 style="margin:0 0 10px;color:var(--t)"><img class="hlogo" src="logo-t.png">${esc(Store.set.names.t)}</h4><div class="kpis">
+   <button class="btn" onclick="go('c_sales');openForm('c_sales')">＋ فاتورة جديدة</button> <button class="btn" onclick="go('c_certs');openForm('c_certs')">＋ مستخلص جديد</button> <button class="btn s" onclick="go('c_projects')">المشاريع</button> <button class="btn s" onclick="go('c_stock_out')">صرف مواد</button></div>` : `<div class="card"><h4 style="margin:0 0 10px;color:var(--t)"><img class="hlogo" src="logo-t.png">${esc(Store.set.names.t)}</h4><div class="kpis">
    <div class="kpi t"><div class="l">السيارات العاملة</div><div class="v">${Store.all('t_vehicles').filter(v => v.status === 'تعمل').length} / ${Store.all('t_vehicles').length}</div></div>
    <div class="kpi t"><div class="l">السائقون</div><div class="v">${Store.all('t_drivers').filter(d => d.status === 'على رأس العمل').length}</div></div>
    <div class="kpi t"><div class="l">رحلات هذا الشهر</div><div class="v">${tripsM.length}</div></div>
    <div class="kpi t"><div class="l">إيراد الرحلات هذا الشهر</div><div class="v">${fmt(sum(tripsM, t => t.amount))}</div></div>
    <div class="kpi t"><div class="l">مستحق على العملاء</div><div class="v">${fmt(recvT)}</div></div>
    <div class="kpi t"><div class="l">الصندوق + البنك</div><div class="v">${fmt(tb.endCash + tb.endBank)}</div></div></div>
-   <button class="btn t" onclick="go('t_trips');openForm('t_trips')">＋ رحلة جديدة</button> <button class="btn s" onclick="go('t_vexp')">مصروفات السيارات</button></div>`}
+   <button class="btn t" onclick="go('t_sales');openForm('t_sales')">＋ فاتورة جديدة</button> <button class="btn t" onclick="go('t_trips');openForm('t_trips')">＋ رحلة جديدة</button> <button class="btn s" onclick="go('t_vexp')">مصروفات السيارات</button></div>`}
   <div class="card"><h4 style="margin:0 0 8px">🔔 التنبيهات (${al.length})</h4>${al.length ? al.slice(0, 12).map(a => `<div class="alert ${a.lvl}">${esc(a.msg)}</div>`).join('') + (al.length > 12 ? `<a class="lnk" onclick="go('alerts')">عرض الكل</a>` : '') : '<div style="color:var(--mut)">لا توجد تنبيهات</div>'}</div>`;
 }
 function allAlerts() {
@@ -878,12 +919,14 @@ function cashMoves(co) {
   const m = [], add = (date, desc, method, inn, out) => { if (method === 'نقدي' || method === 'بنك') m.push({date, desc, acc: method, inn: r2(inn), out: r2(out)}); };
   if (co === 'c') {
     Store.all('c_advances').forEach(r => add(r.date, `دفعة مقدمة ${r.no} - ${refName('c_projects', r.project)}`, r.method, ENT.c_advances.calc(r).total, 0));
+    Store.all('c_sales').forEach(r => add(r.date, `فاتورة مبيعات ${r.no} - ${refName('c_clients', r.client)}`, r.method, salesCalc(r).total, 0));
     Store.all('c_receipts').forEach(r => add(r.date, `سند قبض ${r.no} - ${refName('c_clients', r.client)}`, r.method, r.amount, 0));
     Store.all('c_sub_advances').forEach(r => add(r.date, `دفعة مقدمة لمقاول باطن ${r.no} - ${refName('c_subs', r.sub)}`, r.method, 0, r.amount));
     Store.all('c_payments').forEach(r => add(r.date, `سند صرف ${r.no} - ${r.cat} ${r.payee || refName('c_subs', r.sub)}`, r.method, 0, r.amount));
     Store.all('c_expenses').forEach(r => add(r.date, `مصروف مشروع ${r.no} - ${r.type} - ${refName('c_projects', r.project)}`, r.method, 0, ENT.c_expenses.calc(r).total));
     Store.all('c_stock_in').forEach(r => add(r.date, `شراء مواد ${r.no} - ${refName('c_items', r.item)}`, r.method, 0, ENT.c_stock_in.calc(r).total));
   } else {
+    Store.all('t_sales').forEach(r => add(r.date, `فاتورة مبيعات ${r.no} - ${refName('t_clients', r.client)}`, r.method, salesCalc(r).total, 0));
     Store.all('t_receipts').forEach(r => add(r.date, `سند قبض ${r.no} - ${refName('t_clients', r.client)}`, r.method, r.amount, 0));
     Store.all('t_payments').forEach(r => add(r.date, `سند صرف ${r.no} - ${r.cat} ${r.payee || ''}`, r.method, 0, r.amount));
     Store.all('t_vexp').forEach(r => add(r.date, `مصروف سيارة ${r.no} - ${r.type} - ${refName('t_vehicles', r.vehicle)}`, r.method, 0, ENT.t_vexp.calc(r).total));
@@ -907,6 +950,7 @@ function clientLedger(co, id) {
     Store.all('c_advances').filter(a => (Store.get('c_projects', a.project) || {}).client === id).forEach(a => { const t = ENT.c_advances.calc(a).total; L.push({date: a.date, desc: `فاتورة دفعة مقدمة ${a.no}`, dr: t, cr: 0}); L.push({date: a.date, desc: `تحصيل دفعة مقدمة ${a.no}`, dr: 0, cr: t}); });
     Store.all('c_receipts').filter(r => r.client === id).forEach(r => L.push({date: r.date, desc: `سند قبض ${r.no} ${r.desc || ''}`, dr: 0, cr: n(r.amount)}));
   }
+  Store.all(co + '_sales').filter(r => r.client === id).forEach(r => { const t = salesCalc(r).total; L.push({date: r.date, desc: `فاتورة مبيعات ${r.no}`, dr: t, cr: 0}); if (r.method === 'نقدي' || r.method === 'بنك') L.push({date: r.date, desc: `تحصيل فاتورة مبيعات ${r.no} (${r.method})`, dr: 0, cr: t}); });
   Store.all('einv').filter(x => x.co === co && x.kind !== 'inv' && x.buyer.cid === id).forEach(x => L.push({date: x.date, desc: `${EKIND[x.kind].t} ${x.no} (مرجع ${x.ref}) - ${x.reason}`, dr: x.kind === 'debit' ? x.t.total : 0, cr: x.kind === 'credit' ? x.t.total : 0}));
   if (co === 't') {
     Store.all('t_trips').filter(t => okTrip(t) && t.client === id).forEach(t => L.push({date: t.date, desc: `رحلة ${t.no} ${t.from || ''} ← ${t.to || ''} (${refName('t_vehicles', t.vehicle)})`, dr: ENT.t_trips.calc(t).total, cr: 0}));
@@ -970,7 +1014,7 @@ const REPS = {
     }},
     {id: 'cash', t: 'حركة الصندوق والبنك', per: 'month', acc: 1, run: (p, id, acc) => cashRep('c', p, acc)},
     {id: 'pl', t: 'قائمة الدخل', per: 'year', run: p => {
-      const rev = sum(Store.all('c_certs').filter(c => okCert(c) && inP(c, p)), c => n(c.work) - n(c.ded));
+      const rev = r2(sum(Store.all('c_certs').filter(c => okCert(c) && inP(c, p)), c => n(c.work) - n(c.ded)) + sum(Store.all('c_sales').filter(c => inP(c, p)), c => salesCalc(c).amt));
       const subs = sum(Store.all('c_sub_certs').filter(c => okCert(c) && inP(c, p)), c => n(c.work) - n(c.ded));
       const mat = sum(Store.all('c_stock_out').filter(c => inP(c, p)), c => ENT.c_stock_out.calc(c).cost);
       const exp = sum(Store.all('c_expenses').filter(c => inP(c, p)), c => c.amount);
@@ -1000,7 +1044,7 @@ const REPS = {
     {id: 'trp', t: 'تقرير الرحلات التفصيلي', per: 'month', run: p => { const rows = Store.all('t_trips').filter(t => okTrip(t) && inP(t, p)).sort((a, b) => a.date.localeCompare(b.date)).map(t => { const c = ENT.t_trips.calc(t); return [String(t.no), t.date, refName('t_vehicles', t.vehicle), refName('t_drivers', t.driver), refName('t_clients', t.client), (t.from || '') + ' ← ' + (t.to || ''), n(t.amount), c.vat, c.total]; }); return {heads: ['الرقم', 'التاريخ', 'السيارة', 'السائق', 'العميل', 'المسار', 'الأجرة', 'الضريبة', 'الإجمالي'], rows, foot: footSum(rows, [6, 7, 8])}; }},
     {id: 'cash', t: 'حركة الصندوق والبنك', per: 'month', acc: 1, run: (p, id, acc) => cashRep('t', p, acc)},
     {id: 'pl', t: 'قائمة الدخل', per: 'year', run: p => {
-      const rev = sum(Store.all('t_trips').filter(t => okTrip(t) && inP(t, p)), t => t.amount);
+      const rev = r2(sum(Store.all('t_trips').filter(t => okTrip(t) && inP(t, p)), t => t.amount) + sum(Store.all('t_sales').filter(t => inP(t, p)), t => salesCalc(t).amt));
       const ve = Store.all('t_vexp').filter(e => inP(e, p)), dm = Store.all('t_dmov').filter(x => inP(x, p));
       const drv = r2(sum(dm.filter(x => ['راتب', 'مكافأة', 'بدل رحلات'].includes(x.type)), x => x.amount) - sum(dm.filter(x => x.type === 'خصم'), x => x.amount));
       const adm = Store.all('t_payments').filter(c => inP(c, p) && !SETTLE.includes(c.cat));
@@ -1069,6 +1113,7 @@ function vatData(p) {
   x = g('c_certs', okCert, c => certCalc(c).taxable, c => certCalc(c).vat); add(S, 'c', 'مستخلصات العملاء', ...x);
   x = g('c_advances', () => true, a => a.amount, a => ENT.c_advances.calc(a).vat); add(S, 'c', 'فواتير الدفعات المقدمة', ...x);
   x = g('t_trips', okTrip, t => t.amount, t => ENT.t_trips.calc(t).vat); add(S, 't', 'إيرادات الرحلات', ...x);
+  ['c', 't'].forEach(co => { x = g(co + '_sales', () => true, r => salesCalc(r).amt, r => salesCalc(r).vat); add(S, co, 'فواتير المبيعات', ...x); });
   ['c', 't'].forEach(co => { ['credit', 'debit'].forEach(kd => { const a = notesOf(co, p).filter(x => x.kind === kd), sg = kd === 'credit' ? -1 : 1; if (a.length) add(S, co, kd === 'credit' ? 'إشعارات دائنة (تخفيض)' : 'إشعارات مدينة (زيادة)', sg * sum(a, x => x.t.taxable), sg * sum(a, x => x.t.vat)); }); });
   x = g('c_sub_certs', c => okCert(c) && c.vatOn !== 'لا', c => certCalc(c).taxable, c => certCalc(c, true).vat); add(P, 'c', 'مستخلصات مقاولي الباطن', ...x);
   x = g('c_stock_in', r => r.vatOn !== 'لا', r => ENT.c_stock_in.calc(r).amt, r => ENT.c_stock_in.calc(r).vat); add(P, 'c', 'مشتريات المواد', ...x);
