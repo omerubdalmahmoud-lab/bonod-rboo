@@ -338,9 +338,9 @@ const receiptEnt = (co, clientsK, withProj) => ({
 });
 const paymentEnt = (co, cats, withSub) => ({
   t: 'سندات الصرف', co, lbl: 'no', f: [NO(), DT(), f('cat', 'نوع الصرف', 'sel', {opts: cats, req: 1}), ...(withSub ? [f('sub', 'مقاول الباطن (إن وجد)', 'ref', {ref: 'c_subs'}), f('project', 'المشروع (اختياري)', 'ref', {ref: 'c_projects'})] : []),
-    f('payee', 'المستفيد'), f('amount', 'المبلغ', 'num', {req: 1}), f('method', 'طريقة الصرف', 'sel', {opts: MET2, def: 'نقدي'}), f('bank', 'البنك / رقم الشيك أو الحوالة'), f('desc', 'البيان', 'area', {wide: 1})],
+    f('supp', 'المورد (عند سداد مورد)', 'ref', {ref: co + '_suppliers'}), f('payee', 'المستفيد'), f('amount', 'المبلغ', 'num', {req: 1}), f('method', 'طريقة الصرف', 'sel', {opts: MET2, def: 'نقدي'}), f('bank', 'البنك / رقم الشيك أو الحوالة'), f('desc', 'البيان', 'area', {wide: 1})],
   cols: ['no', 'date', 'cat', ...(withSub ? ['sub'] : []), 'payee', 'method', 'amount', 'desc'], sum: ['amount'],
-  print: r => voucherPrint(co, 'سند صرف', r, 'يُصرف إلى', r.payee || (r.sub ? refName('c_subs', r.sub) : ''))
+  print: r => voucherPrint(co, 'سند صرف', r, 'يُصرف إلى', r.payee || (r.supp ? refName(co + '_suppliers', r.supp) : '') || (r.sub ? refName('c_subs', r.sub) : ''))
 });
 const C_PAYCATS = ['دفعة لمقاول باطن', 'سداد مورد', 'رواتب إدارية', 'إيجار', 'مصروفات إدارية', 'رسوم حكومية', 'أخرى'];
 const T_PAYCATS = ['سداد مورد', 'رواتب إدارية', 'إيجار', 'مصروفات إدارية', 'رسوم حكومية', 'أخرى'];
@@ -370,6 +370,27 @@ function salesPrint(co, clientsK, r) {
     <tr class="tot"><td colspan="4">الإجمالي</td><td class="n">${fmt(c.amt)}</td><td></td><td class="n">${fmt(c.vat)}</td></tr><tr class="tot"><td colspan="6">الإجمالي شامل الضريبة</td><td class="n">${fmt(c.total)}</td></tr></table>
     <div class="words">${tafqeet(c.total)}</div>${r.notes ? `<div class="words">ملاحظات: ${esc(r.notes)}</div>` : ''}<div class="words">مسودة غير صادرة — الفاتورة الضريبية الإلكترونية تصدر من زر «🧾 فاتورة».</div>` + sigs('المحاسب', 'المدير العام', 'استلام العميل');
 }
+
+
+/* ================== الموردون وفواتير المشتريات ومرتجعاتها ================== */
+const supplierEnt = co => ({t: 'الموردون', co, lbl: 'name', f: [f('name', 'اسم المورد', 'text', {req: 1}), f('phone', 'الجوال'), f('vatno', 'الرقم الضريبي'), f('crno', 'السجل التجاري'), f('city', 'المدينة'), f('addr', 'العنوان'), NOTES()], cols: ['name', 'phone', 'vatno', 'city']});
+const docLinesPrint = (co, title, r, info) => { const c = salesCalc(r);
+  const rows = salesLines(r).map((l, i) => { const a = r2(n(l.qty) * n(l.price)); return `<tr><td>${i + 1}</td><td>${esc(l.desc)}</td><td class="n">${esc(l.qty)}</td><td class="n">${fmt(l.price)}</td><td class="n">${fmt(a)}</td><td class="n">${fmt(vatOf(a, l.vatOn))}</td></tr>`; }).join('');
+  return docHead(co, title) + infoTable(info) + `<table><tr><th>#</th><th>البيان / الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>المبلغ قبل الضريبة</th><th>الضريبة</th></tr>${rows}<tr class="tot"><td colspan="4">الإجمالي</td><td class="n">${fmt(c.amt)}</td><td class="n">${fmt(c.vat)}</td></tr><tr class="tot"><td colspan="5">الإجمالي شامل الضريبة</td><td class="n">${fmt(c.total)}</td></tr></table><div class="words">${tafqeet(c.total)}</div>${r.notes ? `<div class="words">ملاحظات: ${esc(r.notes)}</div>` : ''}` + sigs('المحاسب', 'المدير العام', 'المستلم'); };
+const linesCheck = r => salesLines(r).length ? ((r.lines || []).some(l => String(l.desc || '').trim() && !(n(l.qty) > 0 && n(l.price) > 0)) ? 'أكمل الكمية والسعر لكل بند' : '') : 'أضف بنداً واحداً على الأقل (البيان والكمية والسعر)';
+const purchEnt = co => ({
+  t: 'فواتير المشتريات', co, lbl: 'no',
+  f: [NO(), DT('تاريخ الفاتورة'), f('supp', 'المورد', 'ref', {ref: co + '_suppliers', req: 1}), f('supinv', 'رقم فاتورة المورد'), f('method', 'طريقة الدفع', 'sel', {opts: MET3, def: 'آجل'}), f('lines', 'بنود الفاتورة', 'lines', {wide: 1, def: LINE0}), NOTES()],
+  cols: ['no', 'date', 'supp', 'supinv', 'method', 'amt', 'vat', 'total'], sum: ['amt', 'vat', 'total'], calc: salesCalc, check: linesCheck,
+  print: r => docLinesPrint(co, 'فاتورة مشتريات', r, [['رقم القيد', 'PU-' + r.no], ['التاريخ', r.date], ['المورد', refName(co + '_suppliers', r.supp)], ['الرقم الضريبي للمورد', (Store.get(co + '_suppliers', r.supp) || {}).vatno || ''], ['رقم فاتورة المورد', r.supinv || ''], ['طريقة الدفع', r.method || '']])
+});
+const pretEnt = co => ({
+  t: 'مرتجعات المشتريات', co, lbl: 'no',
+  f: [NO(), DT('تاريخ المرتجع'), f('supp', 'المورد', 'ref', {ref: co + '_suppliers', req: 1}), f('pinv', 'فاتورة المشتريات الأصلية', 'ref', {ref: co + '_purch'}), f('supnote', 'رقم إشعار المورد الدائن'), f('method', 'طريقة الاسترداد', 'sel', {opts: MET3, def: 'آجل'}), f('reason', 'سبب الإرجاع', 'text', {req: 1}), f('lines', 'البنود المرتجعة', 'lines', {wide: 1, def: LINE0}), NOTES()],
+  cols: ['no', 'date', 'supp', 'pinv', 'reason', 'method', 'amt', 'vat', 'total'], sum: ['amt', 'vat', 'total'], calc: salesCalc, check: linesCheck,
+  hook: (r, k) => { if (k === 'pinv' && r.pinv) { const p = Store.get(co + '_purch', r.pinv); if (p) return {supp: p.supp}; } },
+  print: r => docLinesPrint(co, 'مرتجع مشتريات', r, [['رقم المرتجع', 'PR-' + r.no], ['التاريخ', r.date], ['المورد', refName(co + '_suppliers', r.supp)], ['الفاتورة الأصلية', r.pinv ? 'PU-' + refName(co + '_purch', r.pinv) : ''], ['سبب الإرجاع', r.reason || ''], ['طريقة الاسترداد', r.method || '']])
+});
 
 const ENT = {
   /* ---------- المقاولات ---------- */
@@ -452,6 +473,9 @@ const ENT = {
     calc: r => { const vat = vatOf(r.amount, r.vatOn); return {vat, total: r2(n(r.amount) + vat)}; }
   },
   c_sales: salesEnt('c', 'c_clients'),
+  c_suppliers: supplierEnt('c'),
+  c_purch: purchEnt('c'),
+  c_pret: pretEnt('c'),
   c_receipts: receiptEnt('c', 'c_clients', true),
   c_payments: paymentEnt('c', C_PAYCATS, true),
 
@@ -504,6 +528,9 @@ const ENT = {
     print: r => voucherPrint('t', 'سند صرف - ' + r.type, r, 'يُصرف إلى السائق', refName('t_drivers', r.driver))
   },
   t_sales: salesEnt('t', 't_clients'),
+  t_suppliers: supplierEnt('t'),
+  t_purch: purchEnt('t'),
+  t_pret: pretEnt('t'),
   t_receipts: receiptEnt('t', 't_clients', false),
   t_payments: paymentEnt('t', T_PAYCATS, false)
 };
@@ -705,8 +732,8 @@ const notesOf = (co, p) => Store.all('einv').filter(x => x.co === co && x.kind !
 const coNow = () => sessionStorage.getItem(APP + '_co') || 'c';
 const NAV = [
   ['g', 'عام', [['home', '🏠 الرئيسية']]],
-  ['c', 'بنود التنمية للمقاولات', [['c_sales', '🧾 فواتير المبيعات'], ['c_projects', '🏗️ المشاريع'], ['c_clients', '👥 العملاء'], ['c_advances', '💰 الدفعات المقدمة'], ['c_certs', '📄 مستخلصات العملاء'], ['c_subs', '👷 مقاولو الباطن'], ['c_subcon', '📝 عقود الباطن'], ['c_sub_advances', '💸 دفعات مقدمة للباطن'], ['c_sub_certs', '📑 مستخلصات الباطن'], ['c_items', '📦 أصناف المخزن'], ['c_stock_in', '⬇️ توريد للمخزن'], ['c_stock_out', '⬆️ صرف للمشاريع'], ['c_expenses', '🧾 مصروفات المشاريع'], ['c_receipts', '📥 سندات القبض'], ['c_payments', '📤 سندات الصرف'], ['rep_c', '📊 تقارير المقاولات']]],
-  ['t', 'ربوع الجود للنقليات', [['t_sales', '🧾 فواتير المبيعات'], ['t_trips', '🚚 الرحلات'], ['t_invoices', '🧾 الفواتير المجمعة'], ['t_vehicles', '🚛 سجل السيارات'], ['t_drivers', '🪪 سجل السائقين'], ['t_clients', '👥 العملاء'], ['t_vexp', '⛽ مصروفات السيارات'], ['t_dmov', '💵 رواتب وسلف السائقين'], ['t_receipts', '📥 سندات القبض'], ['t_payments', '📤 سندات الصرف'], ['rep_t', '📊 تقارير النقليات']]],
+  ['c', 'بنود التنمية للمقاولات', [['c_sales', '🧾 فواتير المبيعات'], ['c_purch', '🛒 فواتير المشتريات'], ['c_pret', '↩️ مرتجعات المشتريات'], ['c_suppliers', '🏪 الموردون'], ['c_projects', '🏗️ المشاريع'], ['c_clients', '👥 العملاء'], ['c_advances', '💰 الدفعات المقدمة'], ['c_certs', '📄 مستخلصات العملاء'], ['c_subs', '👷 مقاولو الباطن'], ['c_subcon', '📝 عقود الباطن'], ['c_sub_advances', '💸 دفعات مقدمة للباطن'], ['c_sub_certs', '📑 مستخلصات الباطن'], ['c_items', '📦 أصناف المخزن'], ['c_stock_in', '⬇️ توريد للمخزن'], ['c_stock_out', '⬆️ صرف للمشاريع'], ['c_expenses', '🧾 مصروفات المشاريع'], ['c_receipts', '📥 سندات القبض'], ['c_payments', '📤 سندات الصرف'], ['rep_c', '📊 تقارير المقاولات']]],
+  ['t', 'ربوع الجود للنقليات', [['t_sales', '🧾 فواتير المبيعات'], ['t_purch', '🛒 فواتير المشتريات'], ['t_pret', '↩️ مرتجعات المشتريات'], ['t_suppliers', '🏪 الموردون'], ['t_trips', '🚚 الرحلات'], ['t_invoices', '🧾 الفواتير المجمعة'], ['t_vehicles', '🚛 سجل السيارات'], ['t_drivers', '🪪 سجل السائقين'], ['t_clients', '👥 العملاء'], ['t_vexp', '⛽ مصروفات السيارات'], ['t_dmov', '💵 رواتب وسلف السائقين'], ['t_receipts', '📥 سندات القبض'], ['t_payments', '📤 سندات الصرف'], ['rep_t', '📊 تقارير النقليات']]],
   ['g', 'عام', [['einv', '🧾 الفواتير الإلكترونية'], ['vat', '🧮 إقرار ضريبة القيمة المضافة'], ['alerts', '🔔 التنبيهات'], ['settings', '⚙️ الإعدادات والنسخ الاحتياطي']]]
 ];
 let CUR = 'home';
@@ -765,7 +792,7 @@ function listTable(k) {
   const sums = E.sum || [];
   const td = (c, x, i) => { const v = cellRaw(k, c, x); if (c === 'alert' && v) return `<td style="color:#c0392b;font-weight:700">${esc(v)}</td>`; return nums[i] ? `<td class="n">${fieldOf(k, c) && fieldOf(k, c).t === 'pct' || c === 'prog' ? esc(v) + '%' : ['qty', 'qin', 'qout', 'bal', 'odo', 'min'].includes(c) ? esc(v) : fmt(v)}</td>` : `<td>${esc(v)}</td>`; };
   return `<div class="tw"><table class="tb"><thead><tr>${E.cols.map(c => `<th>${colLabel(k, c)}</th>`).join('')}${isTx(k) ? '<th>الترحيل</th>' : ''}<th></th></tr></thead><tbody>
-  ${rows.map(x => `<tr ondblclick="openForm('${k}','${x.r.id}')">${E.cols.map((c, i) => td(c, x, i)).join('')}${isTx(k) ? `<td>${locked(x.r) ? '<span class="stt post">🔒 مرحّل</span>' : '<span class="stt sv">غير مرحّل</span>'}</td>` : ''}<td><div class="act">${EINV_SRC[k] ? (x.r.einv ? `<button class="btn g sm" onclick="printEinv('${x.r.einv}')">🧾 ${esc((einvOf(x.r.einv) || {}).no || '')}</button>` : x.r.ginv ? `<button class="btn g sm" onclick="printEinv('${x.r.ginv}')">🧾 مجمعة</button>` : `<button class="btn t sm" onclick="issueEinv('${k}','${x.r.id}')">🧾 فاتورة</button>`) : ''}${locked(x.r) ? `<button class="btn s sm" onclick="openForm('${k}','${x.r.id}')">👁 عرض</button>` : `<button class="btn s sm" onclick="openForm('${k}','${x.r.id}',true)">✏️ تعديل</button>`}${isTx(k) && !locked(x.r) ? `<button class="btn sm" onclick="postRec('${k}','${x.r.id}')">✅ ترحيل</button>` : ''}<button class="btn s sm" onclick="printRec('${k}','${x.r.id}')">🖨 طباعة</button>${locked(x.r) ? '' : `<button class="btn r sm" onclick="delRec('${k}','${x.r.id}')">حذف</button>`}</div></td></tr>`).join('')}</tbody>
+  ${rows.map(x => `<tr ondblclick="openForm('${k}','${x.r.id}')">${E.cols.map((c, i) => td(c, x, i)).join('')}${isTx(k) ? `<td>${locked(x.r) ? '<span class="stt post">🔒 مرحّل</span>' : '<span class="stt sv">غير مرحّل</span>'}</td>` : ''}<td><div class="act">${EINV_SRC[k] ? (x.r.einv ? `<button class="btn g sm" onclick="printEinv('${x.r.einv}')">🧾 ${esc((einvOf(x.r.einv) || {}).no || '')}</button><button class="btn s sm" onclick="noteForm('${x.r.einv}','credit')">↩️ مرتجع / إشعار دائن</button><button class="btn s sm" onclick="noteForm('${x.r.einv}','debit')">➕ إشعار مدين</button>` : x.r.ginv ? `<button class="btn g sm" onclick="printEinv('${x.r.ginv}')">🧾 مجمعة</button>` : `<button class="btn t sm" onclick="issueEinv('${k}','${x.r.id}')">🧾 فاتورة</button>`) : ''}${locked(x.r) ? `<button class="btn s sm" onclick="openForm('${k}','${x.r.id}')">👁 عرض</button>` : `<button class="btn s sm" onclick="openForm('${k}','${x.r.id}',true)">✏️ تعديل</button>`}${isTx(k) && !locked(x.r) ? `<button class="btn sm" onclick="postRec('${k}','${x.r.id}')">✅ ترحيل</button>` : ''}<button class="btn s sm" onclick="printRec('${k}','${x.r.id}')">🖨 طباعة</button>${locked(x.r) ? '' : `<button class="btn r sm" onclick="delRec('${k}','${x.r.id}')">حذف</button>`}</div></td></tr>`).join('')}</tbody>
   <tfoot><tr>${E.cols.map((c, i) => `<td class="${nums[i] ? 'n' : ''}">${i === 0 ? 'الإجمالي (' + rows.length + ')' : sums.includes(c) ? fmt(sum(rows, x => cellRaw(k, c, x))) : ''}</td>`).join('')}${isTx(k) ? '<td></td>' : ''}<td></td></tr></tfoot></table></div>`;
 }
 function listData(k) { const E = ENT[k], rows = rowsOf(k); return {heads: E.cols.map(c => colLabel(k, c)), rows: rows.map(x => E.cols.map(c => { const v = cellRaw(k, c, x); return typeof v === 'number' ? v : (isNumCol(k, c, rows) && v !== '' ? n(v) : v); }))}; }
@@ -933,6 +960,7 @@ function cashMoves(co) {
     Store.all('t_vexp').forEach(r => add(r.date, `مصروف سيارة ${r.no} - ${r.type} - ${refName('t_vehicles', r.vehicle)}`, r.method, 0, ENT.t_vexp.calc(r).total));
     Store.all('t_dmov').filter(r => DMOV_OUT.includes(r.type)).forEach(r => add(r.date, `${r.type} السائق ${refName('t_drivers', r.driver)}`, r.method, 0, r.amount));
   }
+  ['c', 't'].includes(co) && (Store.all(co + '_purch').forEach(r => add(r.date, `فاتورة مشتريات ${r.no} - ${refName(co + '_suppliers', r.supp)}`, r.method, 0, salesCalc(r).total)), Store.all(co + '_pret').forEach(r => add(r.date, `مرتجع مشتريات ${r.no} - ${refName(co + '_suppliers', r.supp)}`, r.method, salesCalc(r).total, 0)));
   return m.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 }
 function treasury(co, from, to, acc) {
@@ -997,6 +1025,7 @@ const REPS = {
       return {heads: ['المشروع', 'العميل', 'قيمة العقد', 'الإيراد (أعمال منفذة)', 'تكلفة مقاولي الباطن', 'تكلفة المواد', 'مصروفات مباشرة', 'إجمالي التكلفة', 'صافي الربح', 'هامش الربح', 'محتجزات لدى العملاء'], rows, foot: footSum(rows, [2, 3, 4, 5, 6, 7, 8, 10])};
     }},
     {id: 'cst', t: 'كشف حساب عميل', per: 'all', ref: 'c_clients', run: (p, id) => ledgerRep('c', id, p)},
+    {id: 'spl', t: 'كشف حساب مورد', per: 'all', ref: 'c_suppliers', run: (p, id) => suppLedgerRep('c', id, p)},
     {id: 'sst', t: 'كشف حساب مقاول باطن', per: 'all', ref: 'c_subs', run: (p, id) => {
       const L = [];
       Store.all('c_sub_certs').filter(c => c.sub === id && okCert(c)).forEach(c => L.push({date: c.date, desc: `مستخلص ${c.no} - ${refName('c_projects', c.project)}`, dr: 0, cr: certCalc(c, c.vatOn !== 'لا').total}));
@@ -1021,7 +1050,7 @@ const REPS = {
       const exp = sum(Store.all('c_expenses').filter(c => inP(c, p)), c => c.amount);
       const adm = Store.all('c_payments').filter(c => inP(c, p) && !SETTLE.includes(c.cat));
       const nts = notesOf('c', p), rev2 = r2(rev - sum(nts.filter(x => x.kind === 'credit'), x => x.t.taxable) + sum(nts.filter(x => x.kind === 'debit'), x => x.t.taxable));
-      return plRep(rev2, [['تكلفة مقاولي الباطن', subs], ['تكلفة المواد المصروفة للمشاريع', mat], ['مصروفات المشاريع المباشرة', exp]], adm);
+      return plRep(rev2, [['المشتريات (بعد خصم المرتجعات)', netPurch('c', p)], ['تكلفة مقاولي الباطن', subs], ['تكلفة المواد المصروفة للمشاريع', mat], ['مصروفات المشاريع المباشرة', exp]], adm);
     }}
   ],
   t: [
@@ -1034,6 +1063,7 @@ const REPS = {
       return {heads: ['اللوحة', 'النوع', 'السائق', 'عدد الرحلات', 'الإيراد', 'الوقود', 'الصيانة والإطارات', 'مصروفات أخرى', 'صافي الربح'], rows, foot: footSum(rows, [4, 5, 6, 7, 8])};
     }},
     {id: 'tst', t: 'كشف حساب عميل', per: 'all', ref: 't_clients', run: (p, id) => ledgerRep('t', id, p)},
+    {id: 'spl', t: 'كشف حساب مورد', per: 'all', ref: 't_suppliers', run: (p, id) => suppLedgerRep('t', id, p)},
     {id: 'drv', t: 'كشف حساب سائق', per: 'year', ref: 't_drivers', run: (p, id) => {
       const mv = Store.all('t_dmov').filter(x => x.driver === id && inP(x, p)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
       const rows = mv.map(x => [x.date, x.type, x.month || '', n(x.amount), x.notes || '']);
@@ -1050,7 +1080,7 @@ const REPS = {
       const drv = r2(sum(dm.filter(x => ['راتب', 'مكافأة', 'بدل رحلات'].includes(x.type)), x => x.amount) - sum(dm.filter(x => x.type === 'خصم'), x => x.amount));
       const adm = Store.all('t_payments').filter(c => inP(c, p) && !SETTLE.includes(c.cat));
       const nts = notesOf('t', p), rev2 = r2(rev - sum(nts.filter(x => x.kind === 'credit'), x => x.t.taxable) + sum(nts.filter(x => x.kind === 'debit'), x => x.t.taxable));
-      return plRep(rev2, [['الوقود', sum(ve.filter(e => e.type === 'وقود'), e => e.amount)], ['الصيانة والزيوت والإطارات وقطع الغيار', sum(ve.filter(e => ['صيانة', 'زيوت', 'إطارات', 'قطع غيار'].includes(e.type)), e => e.amount)], ['مصروفات السيارات الأخرى', sum(ve.filter(e => !['وقود', 'صيانة', 'زيوت', 'إطارات', 'قطع غيار'].includes(e.type)), e => e.amount)], ['رواتب ومكافآت السائقين', drv]], adm);
+      return plRep(rev2, [['المشتريات (بعد خصم المرتجعات)', netPurch('t', p)], ['الوقود', sum(ve.filter(e => e.type === 'وقود'), e => e.amount)], ['الصيانة والزيوت والإطارات وقطع الغيار', sum(ve.filter(e => ['صيانة', 'زيوت', 'إطارات', 'قطع غيار'].includes(e.type)), e => e.amount)], ['مصروفات السيارات الأخرى', sum(ve.filter(e => !['وقود', 'صيانة', 'زيوت', 'إطارات', 'قطع غيار'].includes(e.type)), e => e.amount)], ['رواتب ومكافآت السائقين', drv]], adm);
     }}
   ]
 };
@@ -1070,6 +1100,15 @@ function cashRep(co, p, acc) {
   const t = treasury(co, p.from, p.to, acc); let b = t.openBal;
   const rows = [['', 'الرصيد الافتتاحي', '', 0, 0, b], ...t.moves.map(x => { b = r2(b + x.inn - x.out); return [x.date, x.desc, x.acc, x.inn, x.out, b]; })];
   return {heads: ['التاريخ', 'البيان', 'الحساب', 'وارد', 'منصرف', 'الرصيد'], rows, foot: ['', 'الإجمالي', '', sum(rows, r => r[3]), sum(rows, r => r[4]), b], note: acc ? '' : `رصيد الصندوق: ${fmt(t.endCash)} — رصيد البنك: ${fmt(t.endBank)}`};
+}
+const netPurch = (co, p) => r2(sum(Store.all(co + '_purch').filter(x => inP(x, p)), x => salesCalc(x).amt) - sum(Store.all(co + '_pret').filter(x => inP(x, p)), x => salesCalc(x).amt));
+function suppLedgerRep(co, id, p) {
+  const L = [], K = co + '_suppliers';
+  Store.all(co + '_purch').filter(x => x.supp === id).forEach(x => { const t = salesCalc(x).total; L.push({date: x.date, desc: `فاتورة مشتريات ${x.no}${x.supinv ? ' (فاتورة المورد ' + x.supinv + ')' : ''}`, dr: 0, cr: t}); if (x.method === 'نقدي' || x.method === 'بنك') L.push({date: x.date, desc: `سداد فوري لفاتورة ${x.no} (${x.method})`, dr: t, cr: 0}); });
+  Store.all(co + '_pret').filter(x => x.supp === id).forEach(x => { const t = salesCalc(x).total; L.push({date: x.date, desc: `مرتجع مشتريات ${x.no} - ${x.reason || ''}`, dr: t, cr: 0}); if (x.method === 'نقدي' || x.method === 'بنك') L.push({date: x.date, desc: `استرداد نقدي للمرتجع ${x.no} (${x.method})`, dr: 0, cr: t}); });
+  Store.all(co + '_payments').filter(x => x.supp === id).forEach(x => L.push({date: x.date, desc: `سند صرف ${x.no} ${x.desc || ''}`, dr: n(x.amount), cr: 0}));
+  L.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const out = runLedger(L, p, (b, x) => b + x.cr - x.dr); out.note = 'الرصيد = المستحق للمورد ' + refName(K, id); return out;
 }
 function plRep(rev, costs, adm) {
   const tc = sum(costs, c => c[1]), gross = r2(rev - tc);
@@ -1120,6 +1159,7 @@ function vatData(p) {
   x = g('c_stock_in', r => r.vatOn !== 'لا', r => ENT.c_stock_in.calc(r).amt, r => ENT.c_stock_in.calc(r).vat); add(P, 'c', 'مشتريات المواد', ...x);
   x = g('c_expenses', r => r.vatOn !== 'لا', r => r.amount, r => ENT.c_expenses.calc(r).vat); add(P, 'c', 'مصروفات المشاريع', ...x);
   x = g('t_vexp', r => r.vatOn !== 'لا', r => r.amount, r => ENT.t_vexp.calc(r).vat); add(P, 't', 'مصروفات السيارات', ...x);
+  ['c', 't'].forEach(co => { x = g(co + '_purch', () => true, r => salesCalc(r).amt, r => salesCalc(r).vat); add(P, co, 'فواتير المشتريات', ...x); x = g(co + '_pret', () => true, r => -salesCalc(r).amt, r => -salesCalc(r).vat); if (x[0]) add(P, co, 'مرتجعات المشتريات (تخفيض)', ...x); });
   return {S, P};
 }
 function runVat() {
