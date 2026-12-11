@@ -174,7 +174,8 @@ const DEF_SET = {
   names: {c: 'مؤسسة بنود التنمية للمقاولات', t: 'مؤسسة ربوع الجود للنقليات'},
   vat: '', vatRate: 15, alertDays: 30,
   cr: {c: '', t: ''}, addr: {c: '', t: ''}, phone: {c: '', t: ''},
-  open: {c: {cash: 0, bank: 0}, t: {cash: 0, bank: 0}}
+  open: {c: {cash: 0, bank: 0}, t: {cash: 0, bank: 0}},
+  addr2: {c: {bno: '', street: '', district: '', city: '', zip: '', addno: ''}, t: {bno: '', street: '', district: '', city: '', zip: '', addno: ''}}
 };
 const rate = () => n(Store.set.vatRate);
 const vatOf = (amt, on) => on === 'لا' ? 0 : r2(n(amt) * rate() / 100);
@@ -288,7 +289,7 @@ const subAdvLeft = (sub, proj, exceptId) => r2(sum(Store.all('c_sub_advances').f
 
 const CL = {vat: 'الضريبة', total: 'الإجمالي مع الضريبة', retAmt: 'المحتجزات', taxable: 'الخاضع للضريبة', netPay: 'الصافي المستحق', amt: 'المبلغ قبل الضريبة', cost: 'التكلفة', qin: 'الوارد', qout: 'المنصرف', bal: 'الرصيد', avg: 'متوسط التكلفة', val: 'قيمة المخزون', done: 'المنفذ (مستخلصات)', prog: 'نسبة الإنجاز %', left: 'متبقي الدفعة المقدمة', trips: 'عدد الرحلات', alert: 'تنبيه', cnt: 'عدد الرحلات'};
 
-const clientFields = () => [f('name', 'اسم العميل', 'text', {req: 1}), f('phone', 'الجوال'), f('vatno', 'الرقم الضريبي'), f('crno', 'السجل التجاري'), f('addr', 'العنوان'), NOTES()];
+const clientFields = () => [f('name', 'اسم العميل', 'text', {req: 1}), f('phone', 'الجوال'), f('vatno', 'الرقم الضريبي (15 رقماً)'), f('crno', 'السجل التجاري'), f('bno', 'رقم المبنى'), f('street', 'اسم الشارع'), f('district', 'الحي'), f('city', 'المدينة'), f('zip', 'الرمز البريدي'), f('addr', 'وصف إضافي للعنوان'), NOTES()];
 const receiptEnt = (co, clientsK, withProj) => ({
   t: 'سندات القبض', co, lbl: 'no', f: [NO(), DT(), f('client', 'العميل', 'ref', {ref: clientsK, req: 1}), ...(withProj ? [f('project', 'المشروع (اختياري)', 'ref', {ref: 'c_projects'})] : []),
     f('amount', 'المبلغ', 'num', {req: 1}), f('method', 'طريقة القبض', 'sel', {opts: MET2, def: 'نقدي'}), f('bank', 'البنك / رقم الشيك أو الحوالة'), f('desc', 'البيان', 'area', {wide: 1})],
@@ -307,7 +308,7 @@ const SETTLE = ['دفعة لمقاول باطن', 'سداد مورد'];
 
 const ENT = {
   /* ---------- المقاولات ---------- */
-  c_clients: {t: 'عملاء المقاولات', co: 'c', lbl: 'name', f: clientFields(), cols: ['name', 'phone', 'vatno', 'addr']},
+  c_clients: {t: 'عملاء المقاولات', co: 'c', lbl: 'name', f: clientFields(), cols: ['name', 'phone', 'vatno', 'city', 'district']},
   c_projects: {
     t: 'المشاريع (المباني والعمائر)', co: 'c', lbl: 'name',
     f: [f('name', 'اسم المشروع', 'text', {req: 1}), f('client', 'العميل (المالك)', 'ref', {ref: 'c_clients', req: 1}), f('type', 'نوع المشروع', 'sel', {opts: ['عمارة سكنية', 'فيلا', 'مبنى تجاري', 'مستودع', 'ترميم وصيانة', 'تشطيبات', 'بنية تحتية', 'أخرى']}),
@@ -389,7 +390,7 @@ const ENT = {
   c_payments: paymentEnt('c', C_PAYCATS, true),
 
   /* ---------- النقليات ---------- */
-  t_clients: {t: 'عملاء النقليات', co: 't', lbl: 'name', f: clientFields(), cols: ['name', 'phone', 'vatno', 'addr']},
+  t_clients: {t: 'عملاء النقليات', co: 't', lbl: 'name', f: clientFields(), cols: ['name', 'phone', 'vatno', 'city', 'district']},
   t_drivers: {
     t: 'سجل السائقين', co: 't', lbl: 'name',
     f: [f('name', 'اسم السائق', 'text', {req: 1}), f('nat', 'الجنسية'), f('idno', 'رقم الهوية / الإقامة'), f('idexp', 'تاريخ انتهاء الإقامة / الهوية', 'date'), f('lic', 'رقم رخصة القيادة'), f('licexp', 'تاريخ انتهاء الرخصة', 'date'),
@@ -439,7 +440,7 @@ const ENT = {
   t_receipts: receiptEnt('t', 't_clients', false),
   t_payments: paymentEnt('t', T_PAYCATS, false)
 };
-const invTrips = r => Store.all('t_trips').filter(t => t.client === r.client && okTrip(t) && t.date >= (r.from || '') && t.date <= (r.to || '9999')).sort((a, b) => a.date.localeCompare(b.date));
+const invTrips = r => Store.all('t_trips').filter(t => t.client === r.client && okTrip(t) && !t.einv && (!t.ginv || t.ginv === r.id) && t.date >= (r.from || '') && t.date <= (r.to || '9999')).sort((a, b) => a.date.localeCompare(b.date));
 const DMOV_OUT = ['راتب', 'سلفة', 'مكافأة', 'بدل رحلات'];
 
 /* ================== نماذج الطباعة ================== */
@@ -455,8 +456,8 @@ function certPrint(r, isSub) {
   const prevWork = sum(prev, x => x.work), cum = r2(prevWork + n(r.work));
   const party = isSub ? ['مقاول الباطن', refName('c_subs', r.sub)] : ['العميل', refName('c_clients', p.client)];
   const s = Store.set, ts = (r.date || today()) + 'T12:00:00Z';
-  const qr = isSub ? '' : `<div style="text-align:center">${qrImg(zatca(s.names.c, s.vat, ts, c.total, c.vat))}</div>`;
-  return docHead('c', isSub ? 'مستخلص مقاول باطن' : 'مستخلص أعمال - فاتورة ضريبية') + infoTable([['رقم المستخلص', r.no], ['التاريخ', r.date], party, ['المشروع', p.name || ''], ['الفترة', (r.from || '') + ' إلى ' + (r.to || '')], ['قيمة العقد', fmt(p.value)], ...(!isSub ? [['الرقم الضريبي للعميل', (Store.get('c_clients', p.client) || {}).vatno || '']] : [['الرقم الضريبي للمقاول', (Store.get('c_subs', r.sub) || {}).vatno || '']])]) +
+  const qr = isSub ? '' : '<div class="words">هذا مستخلص أعمال؛ الفاتورة الضريبية الإلكترونية تصدر من زر «🧾 فاتورة».</div>';
+  return docHead('c', isSub ? 'مستخلص مقاول باطن' : 'مستخلص أعمال') + infoTable([['رقم المستخلص', r.no], ['التاريخ', r.date], party, ['المشروع', p.name || ''], ['الفترة', (r.from || '') + ' إلى ' + (r.to || '')], ['قيمة العقد', fmt(p.value)], ...(!isSub ? [['الرقم الضريبي للعميل', (Store.get('c_clients', p.client) || {}).vatno || '']] : [['الرقم الضريبي للمقاول', (Store.get('c_subs', r.sub) || {}).vatno || '']])]) +
     `<table><tr><th>البيان</th><th>المبلغ</th></tr>
     <tr><td>إجمالي الأعمال المنفذة حتى تاريخه (تراكمي)</td><td class="n">${fmt(cum)}</td></tr>
     <tr><td>يخصم: ما سبق صرفه في المستخلصات السابقة (${prev.length})</td><td class="n">${fmt(prevWork)}</td></tr>
@@ -473,9 +474,9 @@ function certPrint(r, isSub) {
 }
 function advancePrint(r) {
   const p = Store.get('c_projects', r.project) || {}, cl = Store.get('c_clients', p.client) || {}, c = ENT.c_advances.calc(r), s = Store.set;
-  return docHead('c', 'فاتورة ضريبية - دفعة مقدمة') + infoTable([['رقم الفاتورة', 'ADV-' + r.no], ['التاريخ', r.date], ['العميل', cl.name || ''], ['الرقم الضريبي للعميل', cl.vatno || ''], ['المشروع', p.name || ''], ['طريقة الاستلام', r.method]]) +
+  return docHead('c', 'مسودة فاتورة دفعة مقدمة') + infoTable([['رقم الفاتورة', 'ADV-' + r.no], ['التاريخ', r.date], ['العميل', cl.name || ''], ['الرقم الضريبي للعميل', cl.vatno || ''], ['المشروع', p.name || ''], ['طريقة الاستلام', r.method]]) +
     `<table><tr><th>البيان</th><th>المبلغ</th></tr><tr><td>دفعة مقدمة عن عقد مشروع ${esc(p.name || '')}</td><td class="n">${fmt(r.amount)}</td></tr><tr><td>ضريبة القيمة المضافة ${rate()}%</td><td class="n">${fmt(c.vat)}</td></tr><tr class="tot"><td>الإجمالي</td><td class="n">${fmt(c.total)}</td></tr></table>
-    <div class="words">${tafqeet(c.total)}</div><div style="text-align:center">${qrImg(zatca(s.names.c, s.vat, r.date + 'T12:00:00Z', c.total, c.vat))}</div>` + sigs('المحاسب', 'المدير العام');
+    <div class="words">${tafqeet(c.total)}</div><div class="words">مسودة غير صادرة — الفاتورة الضريبية الإلكترونية تصدر من زر «🧾 فاتورة».</div>` + sigs('المحاسب', 'المدير العام');
 }
 function issuePrint(r) {
   const it = Store.get('c_items', r.item) || {};
@@ -487,20 +488,156 @@ function tripsInvoiceHTML(no, date, clientId, trips) {
   let amt = 0, vat = 0;
   const rows = trips.map((t, i) => { const c = ENT.t_trips.calc(t); amt += n(t.amount); vat += c.vat; return `<tr><td>${i + 1}</td><td>${t.date}</td><td>${esc(refName('t_vehicles', t.vehicle))}</td><td>${esc(t.from || '')} ← ${esc(t.to || '')}</td><td>${esc(t.cargo || '')} ${esc(t.qty || '')}</td><td>${esc(t.wb || '')}</td><td class="n">${fmt(t.amount)}</td><td class="n">${fmt(c.vat)}</td><td class="n">${fmt(c.total)}</td></tr>`; }).join('');
   amt = r2(amt); vat = r2(vat); const tot = r2(amt + vat);
-  return docHead('t', 'فاتورة ضريبية') + infoTable([['رقم الفاتورة', no], ['التاريخ', date], ['العميل', cl.name || ''], ['الرقم الضريبي للعميل', cl.vatno || ''], ['العنوان', cl.addr || ''], ['الجوال', cl.phone || '']]) +
+  return docHead('t', 'مسودة فاتورة') + infoTable([['رقم الفاتورة', no], ['التاريخ', date], ['العميل', cl.name || ''], ['الرقم الضريبي للعميل', cl.vatno || ''], ['العنوان', cl.addr || ''], ['الجوال', cl.phone || '']]) +
     `<table><tr><th>#</th><th>التاريخ</th><th>السيارة</th><th>المسار</th><th>الحمولة</th><th>البوليصة</th><th>الأجرة</th><th>الضريبة</th><th>الإجمالي</th></tr>${rows}
     <tr class="tot"><td colspan="6">الإجمالي</td><td class="n">${fmt(amt)}</td><td class="n">${fmt(vat)}</td><td class="n">${fmt(tot)}</td></tr></table>
-    <div class="words">${tafqeet(tot)}</div><div style="text-align:center">${qrImg(zatca(s.names.t, s.vat, date + 'T12:00:00Z', tot, vat))}</div>` + sigs('المحاسب', 'المدير العام', 'استلام العميل');
+    <div class="words">${tafqeet(tot)}</div><div class="words">مسودة غير صادرة — الفاتورة الضريبية الإلكترونية تصدر من زر «🧾 فاتورة».</div>` + sigs('المحاسب', 'المدير العام', 'استلام العميل');
 }
 const tripInvoicePrint = r => tripsInvoiceHTML('TR-' + r.no, r.date, r.client, [r]);
 const groupInvoicePrint = r => tripsInvoiceHTML('INV-' + r.no, r.date, r.client, invTrips(r)).replace('<table><tr><th>#', `<div><b>عن الرحلات المنفذة في الفترة من ${esc(r.from)} إلى ${esc(r.to)}</b></div><table><tr><th>#`);
+
+/* ================== الفوترة الإلكترونية (فاتورة) ================== */
+const PIH0 = 'NWZlY2ViNjZmZmM4NmYzOGQ5NTI3ODZjNmQ2OTZjNzljMmRiYzIzOWRkNGU5MWI0NjcyOWQ3M2EyN2ZiNTdlOQ==';
+const EKIND = {inv: {code: 388, t: 'فاتورة'}, credit: {code: 381, t: 'إشعار دائن'}, debit: {code: 383, t: 'إشعار مدين'}};
+const vatOk = v => /^3\d{13}3$/.test(String(v || '').trim());
+const xesc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'}[c]));
+const a2 = v => r2(v).toFixed(2);
+const einvOf = id => Store.get('einv', id);
+const nowParts = () => { const d = new Date(), l = new Date(d - d.getTimezoneOffset() * 60000).toISOString(); return {date: l.slice(0, 10), time: l.slice(11, 19), ts: d.toISOString().slice(0, 19) + 'Z'}; };
+async function sha64(text) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); let s = ''; new Uint8Array(b).forEach(x => s += String.fromCharCode(x)); return btoa(s); }
+const PAYCODE = {'نقدي': '10', 'بنك': '42', 'آجل': '30'};
+
+/* مصادر الفواتير: كل مصدر يُرجع بيانات الفاتورة */
+const EINV_SRC = {
+  c_certs: r => { const p = Store.get('c_projects', r.project) || {}; return {co: 'c', ck: 'c_clients', cid: p.client, lines: [{name: `أعمال منفذة - مستخلص رقم ${r.no} - مشروع ${p.name || ''}${r.from ? ` (من ${r.from} إلى ${r.to})` : ''}`, qty: 1, price: n(r.work), vr: rate()}], allow: r2(n(r.adv) + n(r.ded)), allowReason: 'استرداد دفعة مقدمة وخصومات', note: r.desc || '', pay: 'آجل', extra: n(r.ret) ? `محتجزات ضمان أعمال ${n(r.ret)}% تُستقطع من الدفع: ${fmt(certCalc(r).retAmt)} ريال` : '', ok: okCert(r) ? '' : 'لا يمكن إصدار فاتورة لمستخلص حالته مسودة أو مرفوض'}; },
+  c_advances: r => { const p = Store.get('c_projects', r.project) || {}; return {co: 'c', ck: 'c_clients', cid: p.client, lines: [{name: `دفعة مقدمة عن عقد مشروع ${p.name || ''}`, qty: 1, price: n(r.amount), vr: rate()}], allow: 0, note: r.notes || '', pay: r.method}; },
+  t_trips: r => ({co: 't', ck: 't_clients', cid: r.client, lines: [tripLine(r)], allow: 0, note: r.notes || '', pay: 'آجل', ok: r.status === 'ملغاة' ? 'الرحلة ملغاة' : r.ginv ? 'هذه الرحلة مشمولة في فاتورة مجمعة صادرة' : ''}),
+  t_invoices: r => { const tr = invTrips(r); return {co: 't', ck: 't_clients', cid: r.client, lines: tr.map(tripLine), trips: tr.map(t => t.id), allow: 0, note: `عن الرحلات المنفذة من ${r.from} إلى ${r.to}` + (r.notes ? ' - ' + r.notes : ''), pay: 'آجل', ok: tr.length ? '' : 'لا توجد رحلات غير مفوترة في هذه الفترة'}; }
+};
+function tripLine(t) { return {name: `نقل ${t.from || ''} إلى ${t.to || ''} - ${refName('t_vehicles', t.vehicle)}${t.cargo ? ' - ' + t.cargo : ''}${t.wb ? ' - بوليصة ' + t.wb : ''} (${t.date})`, qty: 1, price: n(t.amount), vr: t.vatOn === 'لا' ? 0 : rate()}; }
+
+function calcDoc(lines, allow) {
+  const L = lines.map(l => { const amt = r2(n(l.qty) * n(l.price)); return Object.assign({}, l, {amt}); });
+  const lineExt = sum(L, l => l.amt), std = sum(L.filter(l => l.vr > 0), l => l.amt), zero = r2(lineExt - std);
+  const al = Math.min(r2(allow), std || lineExt), vr = (L.find(l => l.vr > 0) || {}).vr || 0;
+  const stdNet = r2(std - (std ? al : 0)), zeroNet = r2(zero - (std ? 0 : al));
+  const vat = r2(stdNet * vr / 100), taxable = r2(stdNet + zeroNet);
+  return {lines: L, lineExt, allow: al, std: stdNet, zero: zeroNet, vr, taxable, vat, total: r2(taxable + vat)};
+}
+function sellerOf(co) { const s = Store.set, a = (s.addr2 || {})[co] || {}; return {name: s.names[co], vatno: s.vat, crno: s.cr[co], street: a.street, bno: a.bno, district: a.district, city: a.city, zip: a.zip, addno: a.addno}; }
+function buyerOf(ck, cid) { const c = Store.get(ck, cid) || {}; return {cid, name: c.name || '', vatno: (c.vatno || '').trim(), crno: c.crno || '', street: c.street || c.addr || '', bno: c.bno || '', district: c.district || '', city: c.city || '', zip: c.zip || '', phone: c.phone || ''}; }
+
+function buildXML(d) {
+  const S = d.seller, B = d.buyer, std = d.sub === '0100000', T = d.t;
+  const party = (P, isSeller) => `<cac:Party>${P.crno ? `<cac:PartyIdentification><cbc:ID schemeID="CRN">${xesc(P.crno)}</cbc:ID></cac:PartyIdentification>` : ''}<cac:PostalAddress><cbc:StreetName>${xesc(P.street)}</cbc:StreetName>${P.addno ? `<cbc:AdditionalStreetName>${xesc(P.addno)}</cbc:AdditionalStreetName>` : ''}<cbc:BuildingNumber>${xesc(P.bno)}</cbc:BuildingNumber><cbc:CitySubdivisionName>${xesc(P.district)}</cbc:CitySubdivisionName><cbc:CityName>${xesc(P.city)}</cbc:CityName><cbc:PostalZone>${xesc(P.zip)}</cbc:PostalZone><cac:Country><cbc:IdentificationCode>SA</cbc:IdentificationCode></cac:Country></cac:PostalAddress>${isSeller || P.vatno ? `<cac:PartyTaxScheme><cbc:CompanyID>${xesc(P.vatno)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ''}<cac:PartyLegalEntity><cbc:RegistrationName>${xesc(P.name)}</cbc:RegistrationName></cac:PartyLegalEntity></cac:Party>`;
+  const cat = vr => vr > 0 ? `<cbc:ID>S</cbc:ID><cbc:Percent>${a2(vr)}</cbc:Percent>` : `<cbc:ID>O</cbc:ID><cbc:Percent>0.00</cbc:Percent>`;
+  const sub = (base, vat, vr) => `<cac:TaxSubtotal><cbc:TaxableAmount currencyID="SAR">${a2(base)}</cbc:TaxableAmount><cbc:TaxAmount currencyID="SAR">${a2(vat)}</cbc:TaxAmount><cac:TaxCategory>${cat(vr)}${vr > 0 ? '' : '<cbc:TaxExemptionReasonCode>VATEX-SA-OOS</cbc:TaxExemptionReasonCode><cbc:TaxExemptionReason>غير خاضع للضريبة</cbc:TaxExemptionReason>'}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>`;
+  const lines = T.lines.map((l, i) => { const lv = r2(l.amt * l.vr / 100); return `<cac:InvoiceLine><cbc:ID>${i + 1}</cbc:ID><cbc:InvoicedQuantity unitCode="PCE">${a2(l.qty)}</cbc:InvoicedQuantity><cbc:LineExtensionAmount currencyID="SAR">${a2(l.amt)}</cbc:LineExtensionAmount><cac:TaxTotal><cbc:TaxAmount currencyID="SAR">${a2(lv)}</cbc:TaxAmount><cbc:RoundingAmount currencyID="SAR">${a2(l.amt + lv)}</cbc:RoundingAmount></cac:TaxTotal><cac:Item><cbc:Name>${xesc(l.name)}</cbc:Name><cac:ClassifiedTaxCategory>${cat(l.vr)}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount currencyID="SAR">${a2(l.price)}</cbc:PriceAmount></cac:Price></cac:InvoiceLine>`; }).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"><cbc:ProfileID>reporting:1.0</cbc:ProfileID><cbc:ID>${xesc(d.no)}</cbc:ID><cbc:UUID>${d.uuid}</cbc:UUID><cbc:IssueDate>${d.date}</cbc:IssueDate><cbc:IssueTime>${d.time}</cbc:IssueTime><cbc:InvoiceTypeCode name="${d.sub}">${EKIND[d.kind].code}</cbc:InvoiceTypeCode>${d.note ? `<cbc:Note languageID="ar">${xesc(d.note)}</cbc:Note>` : ''}<cbc:DocumentCurrencyCode>SAR</cbc:DocumentCurrencyCode><cbc:TaxCurrencyCode>SAR</cbc:TaxCurrencyCode>${d.ref ? `<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>${xesc(d.ref)}</cbc:ID></cac:InvoiceDocumentReference></cac:BillingReference>` : ''}<cac:AdditionalDocumentReference><cbc:ID>ICV</cbc:ID><cbc:UUID>${d.icv}</cbc:UUID></cac:AdditionalDocumentReference><cac:AdditionalDocumentReference><cbc:ID>PIH</cbc:ID><cac:Attachment><cbc:EmbeddedDocumentBinaryObject mimeCode="text/plain">${d.pih}</cbc:EmbeddedDocumentBinaryObject></cac:Attachment></cac:AdditionalDocumentReference><cac:AccountingSupplierParty>${party(S, true)}</cac:AccountingSupplierParty><cac:AccountingCustomerParty>${party(B, false)}</cac:AccountingCustomerParty>${std ? `<cac:Delivery><cbc:ActualDeliveryDate>${d.date}</cbc:ActualDeliveryDate></cac:Delivery>` : ''}<cac:PaymentMeans><cbc:PaymentMeansCode>${PAYCODE[d.pay] || '30'}</cbc:PaymentMeansCode>${d.reason ? `<cbc:InstructionNote>${xesc(d.reason)}</cbc:InstructionNote>` : ''}</cac:PaymentMeans>${T.allow ? `<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator><cbc:AllowanceChargeReason>${xesc(d.allowReason || 'خصم')}</cbc:AllowanceChargeReason><cbc:Amount currencyID="SAR">${a2(T.allow)}</cbc:Amount><cac:TaxCategory>${cat(T.std ? T.vr : 0)}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:AllowanceCharge>` : ''}<cac:TaxTotal><cbc:TaxAmount currencyID="SAR">${a2(T.vat)}</cbc:TaxAmount></cac:TaxTotal><cac:TaxTotal><cbc:TaxAmount currencyID="SAR">${a2(T.vat)}</cbc:TaxAmount>${T.std || !T.zero ? sub(T.std, T.vat, T.vr || rate()) : ''}${T.zero ? sub(T.zero, 0, 0) : ''}</cac:TaxTotal><cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="SAR">${a2(T.lineExt)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="SAR">${a2(T.taxable)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="SAR">${a2(T.total)}</cbc:TaxInclusiveAmount><cbc:AllowanceTotalAmount currencyID="SAR">${a2(T.allow)}</cbc:AllowanceTotalAmount><cbc:PrepaidAmount currencyID="SAR">0.00</cbc:PrepaidAmount><cbc:PayableAmount currencyID="SAR">${a2(T.total)}</cbc:PayableAmount></cac:LegalMonetaryTotal>${lines}</Invoice>`;
+}
+
+function checkParties(co, buyer, std) {
+  const S = sellerOf(co), miss = [];
+  if (!vatOk(S.vatno)) miss.push('الرقم الضريبي للمؤسسة في الإعدادات (15 رقماً يبدأ وينتهي بالرقم 3)');
+  if (!S.city || !S.street || !S.bno || !S.zip || !S.district) miss.push('العنوان الوطني للمؤسسة في الإعدادات (رقم المبنى، الشارع، الحي، المدينة، الرمز البريدي)');
+  if (std) { if (!vatOk(buyer.vatno)) miss.push('الرقم الضريبي للعميل غير صحيح'); if (!buyer.city || !buyer.street || !buyer.bno || !buyer.zip || !buyer.district) miss.push('العنوان الوطني للعميل (رقم المبنى، الشارع، الحي، المدينة، الرمز البريدي) من شاشة العملاء'); }
+  return miss;
+}
+async function makeDoc(co, kind, base) {
+  const prev = Store.all('einv').filter(x => x.co === co).sort((a, b) => b.icv - a.icv)[0];
+  const icv = prev ? prev.icv + 1 : 1, np = nowParts(), yr = np.date.slice(0, 4);
+  const seq = Store.all('einv').filter(x => x.co === co && x.kind === kind && (x.no || '').includes('-' + yr + '-')).length + 1;
+  const pre = (co === 'c' ? 'BN' : 'RJ') + ({inv: '', credit: 'CN', debit: 'DN'}[kind]);
+  const d = Object.assign({co, kind, icv, uuid: crypto.randomUUID ? crypto.randomUUID() : uid() + uid(), no: `${pre}-${yr}-${String(seq).padStart(5, '0')}`, date: np.date, time: np.time, ts: np.ts, pih: prev ? prev.hash : PIH0, seller: sellerOf(co), status: 'صادرة - بانتظار الربط'}, base);
+  d.sub = vatOk(d.buyer.vatno) ? '0100000' : '0200000';
+  d.xml = buildXML(d); d.hash = await sha64(d.xml);
+  d.qr = zatca(d.seller.name, d.seller.vatno, d.ts, kind === 'credit' ? -d.t.total : d.t.total, kind === 'credit' ? -d.t.vat : d.t.vat);
+  return d;
+}
+async function issueEinv(k, id) {
+  const r = Store.get(k, id); if (!r) return;
+  if (r.einv) return printEinv(r.einv);
+  const src = EINV_SRC[k](r); if (src.ok) return alert(src.ok);
+  const buyer = buyerOf(src.ck, src.cid), std = vatOk(buyer.vatno);
+  const miss = checkParties(src.co, buyer, std);
+  if (miss.length) return alert('لا يمكن إصدار الفاتورة الإلكترونية قبل استكمال:\n- ' + miss.join('\n- '));
+  const t = calcDoc(src.lines, src.allow);
+  if (!(t.total > 0)) return alert('قيمة الفاتورة صفر');
+  if (!confirm(`سيتم إصدار ${std ? 'فاتورة ضريبية' : 'فاتورة ضريبية مبسطة'} للعميل ${buyer.name} بإجمالي ${fmt(t.total)} ريال.\nبعد الإصدار لا يمكن تعديل الفاتورة أو حذفها، والتصحيح يكون بإشعار دائن أو مدين. متابعة؟`)) return;
+  const d = await makeDoc(src.co, 'inv', {src: {k, id}, buyer, t, note: [src.note, src.extra].filter(Boolean).join(' — '), allowReason: src.allowReason, pay: src.pay});
+  const saved = Store.save('einv', d);
+  r.einv = saved.id; Store.save(k, r);
+  (src.trips || []).forEach(tid => { const tr = Store.get('t_trips', tid); if (tr) { tr.ginv = saved.id; Store.save('t_trips', tr); } });
+  render(); toast('صدرت الفاتورة الإلكترونية ' + d.no); printEinv(saved.id);
+}
+function noteForm(origId, kind) {
+  const o = einvOf(origId);
+  $('#modal').innerHTML = `<div class="mbox" style="max-width:560px"><h3>${EKIND[kind].t} على الفاتورة ${esc(o.no)}</h3><div class="fg">
+  <div><label>المبلغ قبل الضريبة</label><input id="nt_amt" type="number" step="any" value="${kind === 'credit' ? o.t.taxable : ''}"></div>
+  <div class="wide"><label>سبب الإصدار (إلزامي)</label><input id="nt_rs" placeholder="${kind === 'credit' ? 'مثال: إلغاء الفاتورة / خصم / مرتجع' : 'مثال: أعمال إضافية / تصحيح قيمة'}"></div></div>
+  <div class="note" style="margin-top:12px">قيمة الفاتورة الأصلية قبل الضريبة: ${fmt(o.t.taxable)} — الضريبة ${o.t.vr || 0}%</div><div class="err" id="nt_err"></div>
+  <div class="mfoot"><button class="btn g" onclick="issueNote('${origId}','${kind}')">إصدار</button><button class="btn s" onclick="closeModal()">إلغاء</button></div></div>`;
+  $('#modal').classList.remove('hide');
+}
+async function issueNote(origId, kind) {
+  const o = einvOf(origId), amt = r2($('#nt_amt').value), rs = $('#nt_rs').value.trim();
+  if (!(amt > 0)) return $('#nt_err').textContent = 'أدخل المبلغ';
+  if (!rs) return $('#nt_err').textContent = 'سبب الإصدار إلزامي';
+  if (kind === 'credit') { const prevCr = sum(Store.all('einv').filter(x => x.ref === o.no && x.kind === 'credit'), x => x.t.taxable); if (amt > r2(o.t.taxable - prevCr + 0.001)) return $('#nt_err').textContent = 'المبلغ أكبر من المتبقي من الفاتورة (' + fmt(o.t.taxable - prevCr) + ')'; }
+  const vr = o.t.vr || 0, t = calcDoc([{name: `${EKIND[kind].t} - ${rs} - مرجع الفاتورة ${o.no}`, qty: 1, price: amt, vr}], 0);
+  const d = await makeDoc(o.co, kind, {src: {k: 'einv', id: o.id}, ref: o.no, reason: rs, buyer: o.buyer, t, note: rs, pay: o.pay});
+  const saved = Store.save('einv', d); closeModal(); render(); toast('صدر ' + EKIND[kind].t + ' ' + d.no); printEinv(saved.id);
+}
+const sign = x => x.kind === 'credit' ? -1 : 1;
+function einvTitle(x) { if (x.kind !== 'inv') return EKIND[x.kind].t + (x.sub === '0100000' ? '' : ' (مبسط)'); return x.sub === '0100000' ? 'فاتورة ضريبية' : 'فاتورة ضريبية مبسطة'; }
+function printEinv(id) {
+  const x = einvOf(id), S = x.seller, B = x.buyer, T = x.t;
+  const addr = P => [P.bno && 'مبنى ' + P.bno, P.street, P.district, P.city, P.zip && 'ر.ب ' + P.zip].filter(Boolean).join('، ');
+  const rows = T.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td class="n">${l.qty}</td><td class="n">${fmt(l.price)}</td><td class="n">${fmt(l.amt)}</td><td class="n">${l.vr}%</td></tr>`).join('');
+  printHTML(`<div class="ph"><div><h2>${esc(S.name)}</h2><div>الرقم الضريبي: ${esc(S.vatno)}</div>${S.crno ? `<div>السجل التجاري: ${esc(S.crno)}</div>` : ''}<div>${esc(addr(S))}</div></div><div style="text-align:center"><div class="pt">${einvTitle(x)}</div><div style="margin-top:6px">${qrImg(x.qr)}</div></div></div>
+  <table class="info"><tr><td><b>رقم الفاتورة:</b> ${esc(x.no)}</td><td><b>تاريخ ووقت الإصدار:</b> ${x.date} ${x.time}</td></tr><tr><td><b>العميل:</b> ${esc(B.name)}</td><td><b>الرقم الضريبي للعميل:</b> ${esc(B.vatno || '—')}</td></tr><tr><td><b>عنوان العميل:</b> ${esc(addr(B) || '—')}</td><td><b>السجل التجاري للعميل:</b> ${esc(B.crno || '—')}</td></tr>${x.ref ? `<tr><td><b>مرجع الفاتورة الأصلية:</b> ${esc(x.ref)}</td><td><b>سبب الإصدار:</b> ${esc(x.reason)}</td></tr>` : ''}</table>
+  <table><tr><th>#</th><th>البيان</th><th>الكمية</th><th>سعر الوحدة</th><th>المبلغ قبل الضريبة</th><th>نسبة الضريبة</th></tr>${rows}</table>
+  <table style="width:55%;margin-right:auto"><tr><td>الإجمالي قبل الخصم</td><td class="n">${fmt(T.lineExt)}</td></tr>${T.allow ? `<tr><td>خصم (${esc(x.allowReason || '')})</td><td class="n">${fmt(T.allow)}</td></tr>` : ''}<tr><td>الإجمالي الخاضع للضريبة</td><td class="n">${fmt(T.taxable)}</td></tr><tr><td>ضريبة القيمة المضافة</td><td class="n">${fmt(T.vat)}</td></tr><tr class="tot"><td>الإجمالي شامل الضريبة</td><td class="n">${fmt(T.total)} ريال</td></tr></table>
+  <div class="words">${tafqeet(T.total)}</div>${x.note ? `<div class="words">ملاحظات: ${esc(x.note)}</div>` : ''}
+  <div style="font-size:10px;color:#555;direction:ltr;text-align:left;margin-top:6px">UUID: ${x.uuid} · ICV: ${x.icv}</div>` + sigs('المحاسب', 'المدير العام', 'استلام العميل'));
+}
+function dlXML(id) { const x = einvOf(id), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x.xml], {type: 'application/xml'})); a.download = x.no + '.xml'; a.click(); }
+
+/* ================== شاشة سجل الفواتير الإلكترونية ================== */
+const ELS = {co: '', q: '', from: '', to: ''};
+function einvRows() {
+  return Store.all('einv').filter(x => (!ELS.co || x.co === ELS.co) && (!ELS.from || x.date >= ELS.from) && (!ELS.to || x.date <= ELS.to) && (!ELS.q || (x.no + ' ' + x.buyer.name + ' ' + (x.ref || '')).includes(ELS.q))).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+}
+function einvPage() {
+  const all = Store.all('einv'), sl = co => all.filter(x => x.co === co);
+  const s = Store.set, a = s.addr2 || {}, ready = co => vatOk(s.vat) && a[co] && a[co].city && a[co].street && a[co].bno && a[co].zip && a[co].district;
+  return `<div class="ph1"><span class="badge g">المؤسستان</span><h2>الفواتير الإلكترونية</h2><button class="btn s" onclick="exportEinv()">⬇ Excel</button></div>
+  <div class="kpis"><div class="kpi"><div class="l">فواتير المقاولات</div><div class="v">${sl('c').length}</div></div><div class="kpi t"><div class="l">فواتير النقليات</div><div class="v">${sl('t').length}</div></div>
+  <div class="kpi g"><div class="l">جاهزية بيانات المقاولات</div><div class="v" style="font-size:16px">${ready('c') ? '✅ مكتملة' : '⚠️ ناقصة'}</div></div><div class="kpi g"><div class="l">جاهزية بيانات النقليات</div><div class="v" style="font-size:16px">${ready('t') ? '✅ مكتملة' : '⚠️ ناقصة'}</div></div></div>
+  <div class="note">• تصدر الفاتورة الإلكترونية من زر <b>«🧾 فاتورة»</b> في شاشات: مستخلصات العملاء، الدفعات المقدمة، الرحلات، الفواتير المجمعة.<br>• كل فاتورة تُقفل بعد إصدارها، ولها رقم تسلسلي ورمز UUID وعدّاد وبصمة مرتبطة بالفاتورة السابقة، وملف XML بالصيغة المعتمدة (UBL 2.1)، ورمز QR.<br>• العميل الذي له رقم ضريبي تصدر له <b>فاتورة ضريبية</b>، ومن ليس له رقم ضريبي تصدر له <b>فاتورة ضريبية مبسطة</b>.<br>• للتصحيح أو الإلغاء أصدر <b>إشعاراً دائناً</b>، وللزيادة <b>إشعاراً مدينياً</b>، من الأزرار بجانب كل فاتورة.${ready('c') && ready('t') ? '' : '<br>• <b style="color:#c0392b">أكمل الرقم الضريبي والعنوان الوطني للمؤسستين من الإعدادات قبل إصدار أول فاتورة.</b>'}</div>
+  <div class="flt"><select onchange="ELS.co=this.value;$('#elt').innerHTML=einvTable()"><option value="">المؤسستان</option><option value="c" ${ELS.co === 'c' ? 'selected' : ''}>المقاولات</option><option value="t" ${ELS.co === 't' ? 'selected' : ''}>النقليات</option></select>
+  <input placeholder="🔍 رقم الفاتورة أو العميل" value="${esc(ELS.q)}" oninput="ELS.q=this.value;$('#elt').innerHTML=einvTable()">
+  من <input type="date" value="${ELS.from}" onchange="ELS.from=this.value;$('#elt').innerHTML=einvTable()"> إلى <input type="date" value="${ELS.to}" onchange="ELS.to=this.value;$('#elt').innerHTML=einvTable()"></div>
+  <div id="elt">${einvTable()}</div>`;
+}
+function einvTable() {
+  const rows = einvRows();
+  if (!rows.length) return '<div class="tw"><div class="empty">لم تصدر أي فاتورة إلكترونية بعد</div></div>';
+  return `<div class="tw"><table class="tb"><thead><tr><th>رقم الفاتورة</th><th>المؤسسة</th><th>النوع</th><th>التاريخ والوقت</th><th>العميل</th><th>المرجع</th><th>الخاضع</th><th>الضريبة</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody>
+  ${rows.map(x => `<tr><td><b>${esc(x.no)}</b></td><td>${x.co === 'c' ? 'المقاولات' : 'النقليات'}</td><td>${einvTitle(x)}</td><td>${x.date} ${x.time.slice(0, 5)}</td><td>${esc(x.buyer.name)}</td><td>${esc(x.ref || '')}</td><td class="n">${fmt(sign(x) * x.t.taxable)}</td><td class="n">${fmt(sign(x) * x.t.vat)}</td><td class="n">${fmt(sign(x) * x.t.total)}</td><td>${esc(x.status)}</td>
+  <td><div class="act"><button class="btn s sm" onclick="printEinv('${x.id}')">🖨 طباعة</button><button class="btn s sm" onclick="dlXML('${x.id}')">XML</button>${x.kind === 'inv' ? `<button class="btn s sm" onclick="noteForm('${x.id}','credit')">إشعار دائن</button><button class="btn s sm" onclick="noteForm('${x.id}','debit')">إشعار مدين</button>` : ''}</div></td></tr>`).join('')}</tbody>
+  <tfoot><tr><td colspan="6">الإجمالي (${rows.length})</td><td class="n">${fmt(sum(rows, x => sign(x) * x.t.taxable))}</td><td class="n">${fmt(sum(rows, x => sign(x) * x.t.vat))}</td><td class="n">${fmt(sum(rows, x => sign(x) * x.t.total))}</td><td colspan="2"></td></tr></tfoot></table></div>`;
+}
+function exportEinv() { exportXLSX('سجل الفواتير الإلكترونية', ['رقم الفاتورة', 'المؤسسة', 'النوع', 'التاريخ', 'الوقت', 'العميل', 'الرقم الضريبي للعميل', 'المرجع', 'الخاضع', 'الضريبة', 'الإجمالي', 'UUID', 'ICV'], einvRows().map(x => [x.no, x.co === 'c' ? 'المقاولات' : 'النقليات', einvTitle(x), x.date, x.time, x.buyer.name, x.buyer.vatno, x.ref || '', sign(x) * x.t.taxable, sign(x) * x.t.vat, sign(x) * x.t.total, x.uuid, x.icv])); }
+const notesOf = (co, p) => Store.all('einv').filter(x => x.co === co && x.kind !== 'inv' && inP(x, p));
 
 /* ================== القائمة الجانبية ================== */
 const NAV = [
   ['g', 'عام', [['home', '🏠 الرئيسية']]],
   ['c', 'بنود التنمية للمقاولات', [['c_projects', '🏗️ المشاريع'], ['c_clients', '👥 العملاء'], ['c_advances', '💰 الدفعات المقدمة'], ['c_certs', '📄 مستخلصات العملاء'], ['c_subs', '👷 مقاولو الباطن'], ['c_subcon', '📝 عقود الباطن'], ['c_sub_advances', '💸 دفعات مقدمة للباطن'], ['c_sub_certs', '📑 مستخلصات الباطن'], ['c_items', '📦 أصناف المخزن'], ['c_stock_in', '⬇️ توريد للمخزن'], ['c_stock_out', '⬆️ صرف للمشاريع'], ['c_expenses', '🧾 مصروفات المشاريع'], ['c_receipts', '📥 سندات القبض'], ['c_payments', '📤 سندات الصرف'], ['rep_c', '📊 تقارير المقاولات']]],
   ['t', 'ربوع الجود للنقليات', [['t_trips', '🚚 الرحلات'], ['t_invoices', '🧾 الفواتير المجمعة'], ['t_vehicles', '🚛 سجل السيارات'], ['t_drivers', '🪪 سجل السائقين'], ['t_clients', '👥 العملاء'], ['t_vexp', '⛽ مصروفات السيارات'], ['t_dmov', '💵 رواتب وسلف السائقين'], ['t_receipts', '📥 سندات القبض'], ['t_payments', '📤 سندات الصرف'], ['rep_t', '📊 تقارير النقليات']]],
-  ['g', 'عام', [['vat', '🧮 إقرار ضريبة القيمة المضافة'], ['alerts', '🔔 التنبيهات'], ['settings', '⚙️ الإعدادات والنسخ الاحتياطي']]]
+  ['g', 'عام', [['einv', '🧾 الفواتير الإلكترونية'], ['vat', '🧮 إقرار ضريبة القيمة المضافة'], ['alerts', '🔔 التنبيهات'], ['settings', '⚙️ الإعدادات والنسخ الاحتياطي']]]
 ];
 let CUR = 'home';
 function buildNav() {
@@ -517,6 +654,7 @@ function render() {
   else if (CUR === 'home') m.innerHTML = homePage();
   else if (CUR === 'rep_c' || CUR === 'rep_t') m.innerHTML = reportsPage(CUR.slice(4));
   else if (CUR === 'vat') { m.innerHTML = vatPage(); runVat(); }
+  else if (CUR === 'einv') m.innerHTML = einvPage();
   else if (CUR === 'alerts') m.innerHTML = alertsPage();
   else if (CUR === 'settings') m.innerHTML = settingsPage();
   const t = ENT[CUR] ? ENT[CUR].t : (document.querySelector(`#nav a[data-p="${CUR}"]`) || {}).textContent || '';
@@ -555,7 +693,7 @@ function listTable(k) {
   const sums = E.sum || [];
   const td = (c, x, i) => { const v = cellRaw(k, c, x); if (c === 'alert' && v) return `<td style="color:#c0392b;font-weight:700">${esc(v)}</td>`; return nums[i] ? `<td class="n">${fieldOf(k, c) && fieldOf(k, c).t === 'pct' || c === 'prog' ? esc(v) + '%' : ['qty', 'qin', 'qout', 'bal', 'odo', 'min'].includes(c) ? esc(v) : fmt(v)}</td>` : `<td>${esc(v)}</td>`; };
   return `<div class="tw"><table class="tb"><thead><tr>${E.cols.map(c => `<th>${colLabel(k, c)}</th>`).join('')}<th></th></tr></thead><tbody>
-  ${rows.map(x => `<tr>${E.cols.map((c, i) => td(c, x, i)).join('')}<td><div class="act"><button class="btn s sm" onclick="openForm('${k}','${x.r.id}')">تعديل</button><button class="btn s sm" onclick="printRec('${k}','${x.r.id}')">🖨</button><button class="btn r sm" onclick="delRec('${k}','${x.r.id}')">حذف</button></div></td></tr>`).join('')}</tbody>
+  ${rows.map(x => `<tr>${E.cols.map((c, i) => td(c, x, i)).join('')}<td><div class="act">${EINV_SRC[k] ? (x.r.einv ? `<button class="btn g sm" onclick="printEinv('${x.r.einv}')">🧾 ${esc((einvOf(x.r.einv) || {}).no || '')}</button>` : x.r.ginv ? `<button class="btn g sm" onclick="printEinv('${x.r.ginv}')">🧾 مجمعة</button>` : `<button class="btn t sm" onclick="issueEinv('${k}','${x.r.id}')">🧾 فاتورة</button>`) : ''}<button class="btn s sm" onclick="openForm('${k}','${x.r.id}')">تعديل</button><button class="btn s sm" onclick="printRec('${k}','${x.r.id}')">🖨</button><button class="btn r sm" onclick="delRec('${k}','${x.r.id}')">حذف</button></div></td></tr>`).join('')}</tbody>
   <tfoot><tr>${E.cols.map((c, i) => `<td class="${nums[i] ? 'n' : ''}">${i === 0 ? 'الإجمالي (' + rows.length + ')' : sums.includes(c) ? fmt(sum(rows, x => cellRaw(k, c, x))) : ''}</td>`).join('')}<td></td></tr></tfoot></table></div>`;
 }
 function listData(k) { const E = ENT[k], rows = rowsOf(k); return {heads: E.cols.map(c => colLabel(k, c)), rows: rows.map(x => E.cols.map(c => { const v = cellRaw(k, c, x); return typeof v === 'number' ? v : (isNumCol(k, c, rows) && v !== '' ? n(v) : v); }))}; }
@@ -564,6 +702,7 @@ function printList(k) { const d = listData(k); printHTML(docHead(ENT[k].co, ENT[
 function tableHTML(heads, rows, foot) { return `<table><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(v => typeof v === 'number' ? `<td class="n">${fmt(v)}</td>` : `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}${foot ? `<tr class="tot">${foot.map(v => typeof v === 'number' ? `<td class="n">${fmt(v)}</td>` : `<td>${esc(v)}</td>`).join('')}</tr>` : ''}</table>`; }
 function printRec(k, id) {
   const E = ENT[k], r = Store.get(k, id);
+  if (r.einv) return printEinv(r.einv);
   if (E.print) return printHTML(E.print(r));
   const c = E.calc ? E.calc(r) : {};
   printHTML(docHead(E.co, E.t) + `<table>${E.f.map(fd => `<tr><th style="width:35%">${fd.l}</th><td>${esc(fd.t === 'ref' ? refName(fd.ref, r[fd.k]) : fd.t === 'num' ? fmt(r[fd.k]) : r[fd.k])}</td></tr>`).join('')}${Object.keys(c).map(x => `<tr><th>${CL[x] || x}</th><td>${esc(typeof c[x] === 'number' ? fmt(c[x]) : c[x])}</td></tr>`).join('')}</table>`);
@@ -573,6 +712,7 @@ function usedBy(k, id) {
   return '';
 }
 function delRec(k, id) {
+  const rr = Store.get(k, id) || {}; if (rr.einv || rr.ginv) return alert('صدرت لهذا السجل فاتورة إلكترونية، فلا يمكن حذفه. للتصحيح أصدر إشعاراً دائناً من شاشة الفواتير الإلكترونية.');
   const u = usedBy(k, id); if (u) return alert('لا يمكن الحذف لأن هذا السجل مستخدم في: ' + u);
   if (!confirm('هل تريد حذف هذا السجل نهائياً؟')) return;
   Store.del(k, id); render(); toast('تم الحذف');
@@ -621,6 +761,7 @@ function updCalc() {
 }
 function saveForm(andPrint) {
   readForm(); const E = ENT[EDIT.k], r = EDIT.r;
+  if (r.id) { const old = Store.get(EDIT.k, r.id) || {}; if (old.einv || old.ginv) { $('#ferr').textContent = 'صدرت لهذا السجل فاتورة إلكترونية ولا يمكن تعديله. للتصحيح أصدر إشعاراً دائناً أو مدينياً من شاشة الفواتير الإلكترونية.'; return; } }
   const miss = E.f.filter(fd => fd.req && (r[fd.k] === '' || r[fd.k] === undefined || r[fd.k] === null));
   if (miss.length) { $('#ferr').textContent = 'يرجى تعبئة: ' + miss.map(x => x.l).join('، '); return; }
   if (E.check) { const m = E.check(r); if (m) { $('#ferr').textContent = m; return; } }
@@ -701,7 +842,9 @@ function clientLedger(co, id) {
     Store.all('c_certs').filter(c => okCert(c) && (Store.get('c_projects', c.project) || {}).client === id).forEach(c => L.push({date: c.date, desc: `مستخلص ${c.no} - ${refName('c_projects', c.project)}`, dr: certCalc(c).total, cr: 0, ret: certCalc(c).retAmt}));
     Store.all('c_advances').filter(a => (Store.get('c_projects', a.project) || {}).client === id).forEach(a => { const t = ENT.c_advances.calc(a).total; L.push({date: a.date, desc: `فاتورة دفعة مقدمة ${a.no}`, dr: t, cr: 0}); L.push({date: a.date, desc: `تحصيل دفعة مقدمة ${a.no}`, dr: 0, cr: t}); });
     Store.all('c_receipts').filter(r => r.client === id).forEach(r => L.push({date: r.date, desc: `سند قبض ${r.no} ${r.desc || ''}`, dr: 0, cr: n(r.amount)}));
-  } else {
+  }
+  Store.all('einv').filter(x => x.co === co && x.kind !== 'inv' && x.buyer.cid === id).forEach(x => L.push({date: x.date, desc: `${EKIND[x.kind].t} ${x.no} (مرجع ${x.ref}) - ${x.reason}`, dr: x.kind === 'debit' ? x.t.total : 0, cr: x.kind === 'credit' ? x.t.total : 0}));
+  if (co === 't') {
     Store.all('t_trips').filter(t => okTrip(t) && t.client === id).forEach(t => L.push({date: t.date, desc: `رحلة ${t.no} ${t.from || ''} ← ${t.to || ''} (${refName('t_vehicles', t.vehicle)})`, dr: ENT.t_trips.calc(t).total, cr: 0}));
     Store.all('t_receipts').filter(r => r.client === id).forEach(r => L.push({date: r.date, desc: `سند قبض ${r.no} ${r.desc || ''}`, dr: 0, cr: n(r.amount)}));
   }
@@ -768,7 +911,8 @@ const REPS = {
       const mat = sum(Store.all('c_stock_out').filter(c => inP(c, p)), c => ENT.c_stock_out.calc(c).cost);
       const exp = sum(Store.all('c_expenses').filter(c => inP(c, p)), c => c.amount);
       const adm = Store.all('c_payments').filter(c => inP(c, p) && !SETTLE.includes(c.cat));
-      return plRep(rev, [['تكلفة مقاولي الباطن', subs], ['تكلفة المواد المصروفة للمشاريع', mat], ['مصروفات المشاريع المباشرة', exp]], adm);
+      const nts = notesOf('c', p), rev2 = r2(rev - sum(nts.filter(x => x.kind === 'credit'), x => x.t.taxable) + sum(nts.filter(x => x.kind === 'debit'), x => x.t.taxable));
+      return plRep(rev2, [['تكلفة مقاولي الباطن', subs], ['تكلفة المواد المصروفة للمشاريع', mat], ['مصروفات المشاريع المباشرة', exp]], adm);
     }}
   ],
   t: [
@@ -796,7 +940,8 @@ const REPS = {
       const ve = Store.all('t_vexp').filter(e => inP(e, p)), dm = Store.all('t_dmov').filter(x => inP(x, p));
       const drv = r2(sum(dm.filter(x => ['راتب', 'مكافأة', 'بدل رحلات'].includes(x.type)), x => x.amount) - sum(dm.filter(x => x.type === 'خصم'), x => x.amount));
       const adm = Store.all('t_payments').filter(c => inP(c, p) && !SETTLE.includes(c.cat));
-      return plRep(rev, [['الوقود', sum(ve.filter(e => e.type === 'وقود'), e => e.amount)], ['الصيانة والزيوت والإطارات وقطع الغيار', sum(ve.filter(e => ['صيانة', 'زيوت', 'إطارات', 'قطع غيار'].includes(e.type)), e => e.amount)], ['مصروفات السيارات الأخرى', sum(ve.filter(e => !['وقود', 'صيانة', 'زيوت', 'إطارات', 'قطع غيار'].includes(e.type)), e => e.amount)], ['رواتب ومكافآت السائقين', drv]], adm);
+      const nts = notesOf('t', p), rev2 = r2(rev - sum(nts.filter(x => x.kind === 'credit'), x => x.t.taxable) + sum(nts.filter(x => x.kind === 'debit'), x => x.t.taxable));
+      return plRep(rev2, [['الوقود', sum(ve.filter(e => e.type === 'وقود'), e => e.amount)], ['الصيانة والزيوت والإطارات وقطع الغيار', sum(ve.filter(e => ['صيانة', 'زيوت', 'إطارات', 'قطع غيار'].includes(e.type)), e => e.amount)], ['مصروفات السيارات الأخرى', sum(ve.filter(e => !['وقود', 'صيانة', 'زيوت', 'إطارات', 'قطع غيار'].includes(e.type)), e => e.amount)], ['رواتب ومكافآت السائقين', drv]], adm);
     }}
   ]
 };
@@ -860,6 +1005,7 @@ function vatData(p) {
   x = g('c_certs', okCert, c => certCalc(c).taxable, c => certCalc(c).vat); add(S, 'c', 'مستخلصات العملاء', ...x);
   x = g('c_advances', () => true, a => a.amount, a => ENT.c_advances.calc(a).vat); add(S, 'c', 'فواتير الدفعات المقدمة', ...x);
   x = g('t_trips', okTrip, t => t.amount, t => ENT.t_trips.calc(t).vat); add(S, 't', 'إيرادات الرحلات', ...x);
+  ['c', 't'].forEach(co => { ['credit', 'debit'].forEach(kd => { const a = notesOf(co, p).filter(x => x.kind === kd), sg = kd === 'credit' ? -1 : 1; if (a.length) add(S, co, kd === 'credit' ? 'إشعارات دائنة (تخفيض)' : 'إشعارات مدينة (زيادة)', sg * sum(a, x => x.t.taxable), sg * sum(a, x => x.t.vat)); }); });
   x = g('c_sub_certs', c => okCert(c) && c.vatOn !== 'لا', c => certCalc(c).taxable, c => certCalc(c, true).vat); add(P, 'c', 'مستخلصات مقاولي الباطن', ...x);
   x = g('c_stock_in', r => r.vatOn !== 'لا', r => ENT.c_stock_in.calc(r).amt, r => ENT.c_stock_in.calc(r).vat); add(P, 'c', 'مشتريات المواد', ...x);
   x = g('c_expenses', r => r.vatOn !== 'لا', r => r.amount, r => ENT.c_expenses.calc(r).vat); add(P, 'c', 'مصروفات المشاريع', ...x);
@@ -883,7 +1029,9 @@ function settingsPage() {
   const s = Store.set, I = (id, v, t = 'text') => `<input id="${id}" type="${t}" value="${esc(v)}">`;
   const coBox = co => `<div class="card set"><h4>${co === 'c' ? '🏗️ المقاولات' : '🚚 النقليات'}</h4><div class="fg">
     <div class="wide"><label>اسم المؤسسة</label>${I('s_n_' + co, s.names[co])}</div><div><label>السجل التجاري</label>${I('s_cr_' + co, s.cr[co])}</div><div><label>الجوال / الهاتف</label>${I('s_ph_' + co, s.phone[co])}</div>
-    <div class="wide"><label>العنوان</label>${I('s_ad_' + co, s.addr[co])}</div><div><label>الرصيد الافتتاحي للصندوق</label>${I('s_oc_' + co, s.open[co].cash, 'number')}</div><div><label>الرصيد الافتتاحي للبنك</label>${I('s_ob_' + co, s.open[co].bank, 'number')}</div></div></div>`;
+    <div class="wide"><label>وصف العنوان</label>${I('s_ad_' + co, s.addr[co])}</div>
+    <div class="wide" style="color:var(--c);font-weight:700;margin-top:6px">العنوان الوطني (مطلوب للفاتورة الإلكترونية)</div>
+    <div><label>رقم المبنى</label>${I('s_bn_' + co, (s.addr2[co] || {}).bno || '')}</div><div><label>اسم الشارع</label>${I('s_st_' + co, (s.addr2[co] || {}).street || '')}</div><div><label>الحي</label>${I('s_ds_' + co, (s.addr2[co] || {}).district || '')}</div><div><label>المدينة</label>${I('s_ct_' + co, (s.addr2[co] || {}).city || '')}</div><div><label>الرمز البريدي</label>${I('s_zp_' + co, (s.addr2[co] || {}).zip || '')}</div><div><label>الرقم الإضافي</label>${I('s_an_' + co, (s.addr2[co] || {}).addno || '')}</div><div><label>الرصيد الافتتاحي للصندوق</label>${I('s_oc_' + co, s.open[co].cash, 'number')}</div><div><label>الرصيد الافتتاحي للبنك</label>${I('s_ob_' + co, s.open[co].bank, 'number')}</div></div></div>`;
   const cfg = Fb.cfg();
   return `<div class="ph1"><h2>الإعدادات</h2><button class="btn g" onclick="saveSettings()">💾 حفظ الإعدادات</button></div>
   <div class="card set"><h4>البيانات المشتركة</h4><div class="fg"><div><label>الرقم الضريبي الموحد للمؤسستين</label>${I('s_vat', s.vat)}</div><div><label>نسبة ضريبة القيمة المضافة %</label>${I('s_rate', s.vatRate, 'number')}</div><div><label>التنبيه قبل انتهاء الوثائق (يوم)</label>${I('s_ad', s.alertDays, 'number')}</div></div></div>
@@ -894,6 +1042,8 @@ function settingsPage() {
   <div class="card set"><h4>🗄️ النسخ الاحتياطي</h4><p style="font-size:13.5px;color:var(--mut)">احفظ نسخة من كل البيانات في ملف على جهازك، ويمكنك استرجاعها في أي وقت.</p>
     <button class="btn" onclick="backup()">⬇ تنزيل نسخة احتياطية</button> <label class="btn s">⬆ استرجاع نسخة<input type="file" accept=".json" class="hide" onchange="restore(this.files[0])"></label>
     <br><br><button class="btn r sm" onclick="wipe()">مسح كل البيانات</button></div></div>
+  <div class="card set"><h4>🧾 الربط مع هيئة الزكاة (منصة فاتورة — المرحلة الثانية)</h4>
+  <div class="note">حالة الربط: <b>المقاولات: غير مربوطة — النقليات: غير مربوطة</b><br>البرنامج جاهز للمرحلة الثانية: كل فاتورة لها رمز UUID، وعدّاد تسلسلي، وبصمة مرتبطة بالفاتورة السابقة، وملف XML بصيغة UBL 2.1، ورمز QR. يمكن تنزيل ملف XML لأي فاتورة من شاشة «الفواتير الإلكترونية».<br>الخطوة المتبقية للربط الفعلي: استخراج رمز التفعيل (OTP) من بوابة فاتورة لكل مؤسسة، ثم تفعيل خادم صغير يوقّع الفواتير ويرسلها للهيئة. تُفعَّل هذه الخطوة عند إبلاغ الهيئة لكم بموعد الربط.</div></div>
   <div class="card set"><h4>☁️ الربط السحابي (Firebase)</h4>
   <div class="note">الوضع الحالي: <b>${Store.mode === 'fb' ? 'سحابي — البيانات محفوظة على الخادم ومشتركة بين كل الأجهزة' : 'محلي — البيانات محفوظة في هذا المتصفح فقط'}</b>.<br>للعمل من أكثر من جهاز بنفس البيانات: الصق هنا إعدادات مشروع Firebase ثم اضغط «تفعيل»، وسجّل الدخول باسم المستخدم وكلمة المرور المعرّفة في Firebase. بعد التفعيل يمكنك رفع بياناتك الحالية إلى السحابة.</div>
   <textarea id="fbcfg" rows="5" style="width:100%;direction:ltr;font-family:monospace" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'>${cfg ? esc(JSON.stringify(cfg, null, 1)) : ''}</textarea><br><br>
@@ -903,7 +1053,8 @@ function settingsPage() {
 function saveSettings() {
   const s = Store.set, v = id => $('#' + id).value;
   s.vat = v('s_vat').trim(); s.vatRate = n(v('s_rate')); s.alertDays = n(v('s_ad'));
-  ['c', 't'].forEach(co => { s.names[co] = v('s_n_' + co); s.cr[co] = v('s_cr_' + co); s.phone[co] = v('s_ph_' + co); s.addr[co] = v('s_ad_' + co); s.open[co] = {cash: n(v('s_oc_' + co)), bank: n(v('s_ob_' + co))}; });
+  ['c', 't'].forEach(co => { s.names[co] = v('s_n_' + co); s.cr[co] = v('s_cr_' + co); s.phone[co] = v('s_ph_' + co); s.addr[co] = v('s_ad_' + co); s.open[co] = {cash: n(v('s_oc_' + co)), bank: n(v('s_ob_' + co))}; s.addr2 = s.addr2 || {}; s.addr2[co] = {bno: v('s_bn_' + co).trim(), street: v('s_st_' + co).trim(), district: v('s_ds_' + co).trim(), city: v('s_ct_' + co).trim(), zip: v('s_zp_' + co).trim(), addno: v('s_an_' + co).trim()}; });
+  if (s.vat && !vatOk(s.vat)) toast('تنبيه: الرقم الضريبي يجب أن يكون 15 رقماً يبدأ وينتهي بالرقم 3');
   Store.saveSet(); buildNav(); render(); toast('تم حفظ الإعدادات');
 }
 async function changePass() {
