@@ -1,0 +1,26 @@
+{
+ "name": "مؤسسة بنود التنمية للمقاولات",
+ "short_name": "بنود التنمية",
+ "id": "./?co=c",
+ "start_url": "./?co=c",
+ "scope": "./",
+ "display": "standalone",
+ "dir": "rtl",
+ "lang": "ar",
+ "background_color": "#ffffff",
+ "theme_color": "#0f5c8c",
+ "icons": [
+  {
+   "src": "icon-c-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-c-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}

@@ -10,6 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="بنود وربوع">
+<script>(function(){var c=new URLSearchParams(location.search).get('co');if(c!=='c'&&c!=='t')return;var q=function(s){return document.querySelector(s)};q('link[rel=manifest]').href='manifest-'+c+'.json';q('link[rel=apple-touch-icon]').href='apple-'+c+'.png';q('link[rel=icon]').href='icon-'+c+'-192.png';q('meta[name=apple-mobile-web-app-title]').content=c==='c'?'بنود التنمية':'ربوع الجود';q('meta[name=theme-color]').content=c==='c'?'#0f5c8c':'#a0620c';document.title=c==='c'?'مؤسسة بنود التنمية للمقاولات':'مؤسسة ربوع الجود للنقليات';})();</script>
 <title>النظام المحاسبي - بنود التنمية للمقاولات وربوع الجود للنقليات</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -1200,6 +1201,7 @@ async function uploadLocal() {
 
 /* ================== الدخول ================== */
 let PICK = null;
+let SKIPQ = false;
 function pickCo(co) {
   if (PICK === co) return;
   PICK = co; document.querySelectorAll('.pk').forEach(b => { b.classList.toggle('on', b.dataset.co === co); b.classList.toggle('hide', b.dataset.co !== co); });
@@ -1208,7 +1210,7 @@ function pickCo(co) {
   $('#lform').classList.remove('hide'); $('#lerr').textContent = ''; setTimeout(() => ($('#lu').value ? $('#lp') : $('#lu')).focus(), 50);
 }
 function backCo() {
-  PICK = null; document.querySelectorAll('.pk').forEach(b => b.classList.remove('on', 'dim', 'hide'));
+  SKIPQ = true; PICK = null; document.querySelectorAll('.pk').forEach(b => b.classList.remove('on', 'dim', 'hide'));
   $('.logos').classList.remove('one'); $('#lttl').textContent = 'اختر المؤسسة للدخول';
   $('#lsel').textContent = ''; $('#lform').classList.add('hide'); $('#lp').value = ''; $('#lerr').textContent = '';
   sessionStorage.removeItem(APP + '_co');
@@ -1216,6 +1218,7 @@ function backCo() {
 function showLogin(msg) {
   $('#app').classList.add('hide'); $('#login').classList.remove('hide');
   const pre = sessionStorage.getItem(APP + '_pre'); if (pre && !PICK) { sessionStorage.removeItem(APP + '_pre'); pickCo(pre); }
+  const qco = new URLSearchParams(location.search).get('co'); if (!PICK && !SKIPQ && (qco === 'c' || qco === 't')) pickCo(qco);
   const cloud = !!Fb.cfg();
   $('#lmode').textContent = cloud ? '☁️ متصل بالسحابة' : '';
   $('#lu').placeholder = 'اسم المستخدم';

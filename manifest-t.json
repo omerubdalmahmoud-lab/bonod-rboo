@@ -1,0 +1,26 @@
+{
+ "name": "مؤسسة ربوع الجود للنقليات",
+ "short_name": "ربوع الجود",
+ "id": "./?co=t",
+ "start_url": "./?co=t",
+ "scope": "./",
+ "display": "standalone",
+ "dir": "rtl",
+ "lang": "ar",
+ "background_color": "#ffffff",
+ "theme_color": "#a0620c",
+ "icons": [
+  {
+   "src": "icon-t-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-t-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
