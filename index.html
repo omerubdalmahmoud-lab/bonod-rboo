@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>النظام المحاسبي - بنود التنمية للمقاولات وربوع الجود للنقليات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<style>:root{--c:#0f5c8c;--t:#a0620c;--g:#2f6b4f;--bg:#f3f5f8;--card:#fff;--line:#e2e6ec;--tx:#1d2733;--mut:#6b7785;--red:#c0392b;--ok:#1e8449}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tajawal,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
+button,input,select,textarea{font-family:inherit;font-size:14px}
+.hide{display:none!important}
+/* login */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f5c8c 0%,#123b57 50%,#a0620c 100%);padding:20px}
+.lbox{background:#fff;border-radius:18px;padding:34px 30px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center}
+.lbox h1{font-size:21px;margin:6px 0 2px;color:#0f5c8c}
+.lbox h2{font-size:18px;margin:0 0 18px;color:#a0620c}
+.lbox .logo{font-size:44px}
+.lbox input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:7px 0;font-size:15px}
+.lbox .btn{width:100%;padding:12px;font-size:16px;margin-top:10px}
+.lbox small{color:var(--mut);display:block;margin-top:12px}
+.lnk{color:var(--c);cursor:pointer;text-decoration:underline;font-size:13px}
+.err{color:var(--red);min-height:20px;font-size:13px}
+/* layout */
+#app{display:flex;min-height:100vh}
+#side{width:250px;background:#14212e;color:#cfd8e3;flex-shrink:0;height:100vh;position:sticky;top:0;overflow-y:auto;padding-bottom:30px}
+#side .brand{padding:16px 14px;border-bottom:1px solid #24364a;font-weight:700;color:#fff;font-size:14px;line-height:1.7}
+#side .grp{padding:12px 14px 4px;font-size:12px;font-weight:700;letter-spacing:.3px}
+#side .grp.c{color:#6fb7e6}#side .grp.t{color:#f0b35a}#side .grp.g{color:#7fd1a6}
+#side a{display:block;padding:8px 18px;color:#cfd8e3;text-decoration:none;cursor:pointer;font-size:14px;border-right:3px solid transparent}
+#side a:hover{background:#1c2d3e;color:#fff}
+#side a.on{background:#1f3448;color:#fff;border-right-color:#f0b35a}
+#mainw{flex:1;min-width:0}
+#top{background:#fff;border-bottom:1px solid var(--line);padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+#top .tt{font-weight:700;flex:1}
+#top .vat{color:var(--mut);font-size:13px}
+#burger{display:none;background:none;border:0;font-size:24px;cursor:pointer}
+#main{padding:18px}
+@media(max-width:900px){#side{position:fixed;right:-260px;z-index:30;transition:.25s}#side.open{right:0}#burger{display:block}#top .vat{display:none}#main{padding:10px}}
+/* ui */
+.btn{background:var(--c);color:#fff;border:0;border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{filter:brightness(1.1)}
+.btn.s{background:#fff;color:var(--tx);border:1px solid var(--line)}
+.btn.r{background:var(--red)}.btn.g{background:var(--ok)}.btn.t{background:var(--t)}
+.btn.sm{padding:4px 9px;font-size:12px;border-radius:7px}
+.ph1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.ph1 h2{margin:0;font-size:20px;flex:1}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;color:#fff}
+.badge.c{background:var(--c)}.badge.t{background:var(--t)}.badge.g{background:var(--g)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.flt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.flt input,.flt select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.tw{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+table.tb{width:100%;border-collapse:collapse;font-size:13.5px}
+.tb th{background:#eef2f7;padding:9px 8px;text-align:right;white-space:nowrap;font-weight:700;border-bottom:1px solid var(--line)}
+.tb td{padding:8px;border-bottom:1px solid #eef1f4;white-space:nowrap}
+.tb tr:hover td{background:#fafcff}
+.tb tfoot td{background:#f6f8fb;font-weight:700}
+.tb td.n{text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
+.tb .act{display:flex;gap:4px}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;border-top:4px solid var(--c)}
+.kpi.t{border-top-color:var(--t)}.kpi.g{border-top-color:var(--g)}
+.kpi .l{color:var(--mut);font-size:13px}.kpi .v{font-size:22px;font-weight:800;margin-top:4px;direction:ltr;text-align:right}
+.alert{padding:8px 12px;border-radius:9px;margin:5px 0;font-size:14px}
+.alert.r{background:#fdecea;color:#922}.alert.y{background:#fff6e0;color:#8a5a00}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.rbtns{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.rbtns button{padding:16px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:700;font-size:15px;text-align:right}
+.rbtns button:hover{border-color:var(--c);background:#f3f8fc}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(10,20,30,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:30px 10px}
+.mbox{background:#fff;border-radius:16px;width:100%;max-width:860px;padding:20px}
+.mbox h3{margin:0 0 14px}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px 14px}
+.fg label{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
+.fg input,.fg select,.fg textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.fg input[readonly]{background:#f3f5f8}
+.fg .wide{grid-column:1/-1}
+.fg .req label:after{content:" *";color:var(--red)}
+#calcBox{margin-top:14px;background:#f3f8fc;border:1px dashed #9cc3de;border-radius:10px;padding:10px;display:flex;flex-wrap:wrap;gap:8px 22px}
+#calcBox:empty{display:none}
+#calcBox div span{color:var(--mut);font-size:12px;display:block}
+#calcBox div b{direction:ltr;display:inline-block}
+.mfoot{display:flex;gap:8px;justify-content:flex-start;margin-top:16px}
+#toast{position:fixed;bottom:20px;left:20px;background:#1d2733;color:#fff;padding:11px 18px;border-radius:10px;z-index:99;opacity:0;transition:.3s;pointer-events:none}
+#toast.on{opacity:1}
+.set h4{margin:4px 0 10px;color:var(--c)}
+.note{background:#fff8e6;border:1px solid #f0d08a;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.8;margin-bottom:12px}
+/* print */
+#printArea{display:none}
+@media print{
+ @page{size:A4;margin:12mm}
+ body{background:#fff}
+ body.printing>*:not(#printArea){display:none!important}
+ body.printing #printArea{display:block}
+}
+.pdoc{font-size:13px;color:#000}
+.pdoc .ph{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px double #333;padding-bottom:8px;margin-bottom:10px}
+.pdoc .ph h2{margin:0 0 4px;font-size:18px}
+.pdoc .pt{font-size:18px;font-weight:800;border:2px solid #333;padding:6px 16px;border-radius:8px}
+.pdoc table{width:100%;border-collapse:collapse;margin:8px 0}
+.pdoc th,.pdoc td{border:1px solid #777;padding:6px;text-align:right}
+.pdoc th{background:#eee}
+.pdoc td.n{text-align:left;direction:ltr}
+.pdoc .info td{border:0;padding:3px 6px}
+.pdoc .sig{display:flex;justify-content:space-around;margin-top:40px}
+.pdoc .sig div{border-top:1px solid #000;padding-top:4px;width:28%;text-align:center}
+.pdoc .tot td{font-weight:800;background:#f3f3f3}
+.pdoc .words{border:1px solid #777;padding:6px;margin:8px 0;background:#fafafa}
+</style>
+</head>
+<body>
+<div id="login" class="hide">
+  <div class="lbox">
+    <div class="logo">🏗️🚚</div>
+    <h1>مؤسسة بنود التنمية للمقاولات</h1>
+    <h2>مؤسسة ربوع الجود للنقليات</h2>
+    <div id="lmode" style="color:#0f5c8c;font-size:13px"></div>
+    <form onsubmit="doLogin();return false">
+      <input id="lu" placeholder="اسم المستخدم" autocomplete="username">
+      <input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+      <div class="err" id="lerr"></div>
+      <button class="btn" id="lbtn" type="submit">دخول</button>
+    </form>
+    <small>النظام المحاسبي المتكامل للمقاولات والنقليات</small>
+  </div>
+</div>
+<div id="app" class="hide">
+  <aside id="side"><div class="brand" id="brand"></div><nav id="nav"></nav></aside>
+  <div id="mainw">
+    <div id="top"><button id="burger" onclick="$('#side').classList.toggle('open')">☰</button><div class="tt" id="titleTop"></div><span class="vat" id="vatTop"></span><span class="vat" id="modeTop"></span><button class="btn s sm" onclick="logout()">خروج</button></div>
+    <main id="main"></main>
+  </div>
+</div>
+<div id="modal" class="hide"></div>
+<div id="toast"></div>
+<div id="printArea"></div>
+<script>'use strict';
+/* ================== إعداد الربط السحابي ==================
+   لتفعيل الحفظ السحابي المشترك بين كل الأجهزة ضع هنا إعدادات مشروع Firebase
+   مثال: const FIREBASE_CONFIG = {apiKey:"...",authDomain:"...",projectId:"...",appId:"..."};
+   إذا تُركت null يعمل البرنامج بالحفظ داخل المتصفح (يمكن أيضاً لصق الإعدادات من شاشة الدخول). */
+const FIREBASE_CONFIG = null;
+const APP = 'bonod_rboo_v1';
+
+/* ================== أدوات عامة ================== */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n = v => Number(v) || 0;
+const r2 = v => Math.round((n(v) + Number.EPSILON) * 100) / 100;
+const fmt = v => n(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const sum = (a, f) => r2(a.reduce((s, x) => s + n(f(x)), 0));
+const clone = o => JSON.parse(JSON.stringify(o));
+const daysTo = d => d ? Math.floor((new Date(d) - new Date(today())) / 86400000) : null;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2500); }
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function sha(t) {
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { let h = 5381; for (const c of t) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return 'x' + h; }
+}
+function merge(a, b) { const o = clone(a); for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] && typeof o[k] === 'object') o[k] = merge(o[k], b[k]); else o[k] = b[k]; } return o; }
+
+/* ================== الإعدادات الافتراضية ================== */
+const DEF_SET = {
+  names: {c: 'مؤسسة بنود التنمية للمقاولات', t: 'مؤسسة ربوع الجود للنقليات'},
+  vat: '', vatRate: 15, alertDays: 30,
+  cr: {c: '', t: ''}, addr: {c: '', t: ''}, phone: {c: '', t: ''},
+  open: {c: {cash: 0, bank: 0}, t: {cash: 0, bank: 0}}
+};
+const rate = () => n(Store.set.vatRate);
+const vatOf = (amt, on) => on === 'لا' ? 0 : r2(n(amt) * rate() / 100);
+
+/* ================== التخزين ================== */
+const Store = {
+  mode: 'local', db: {}, set: clone(DEF_SET),
+  loadLocal() { const d = JSON.parse(localStorage.getItem(APP + '_db') || '{}'); this.db = d.db || {}; this.set = merge(DEF_SET, d.set || {}); },
+  persist() { if (this.mode === 'local') localStorage.setItem(APP + '_db', JSON.stringify({db: this.db, set: this.set})); },
+  all(k) { return this.db[k] || (this.db[k] = []); },
+  get(k, id) { return this.all(k).find(r => r.id === id); },
+  save(k, rec) {
+    rec = clone(rec);
+    if (!rec.id) { rec.id = uid(); rec._t = Date.now(); this.all(k).push(rec); }
+    else { const a = this.all(k), i = a.findIndex(r => r.id === rec.id); if (i < 0) a.push(rec); else a[i] = rec; }
+    this.persist(); if (this.mode === 'fb') Fb.put(k, rec).catch(e => toast('خطأ في الحفظ السحابي: ' + e.message));
+    return rec;
+  },
+  del(k, id) { this.db[k] = this.all(k).filter(r => r.id !== id); this.persist(); if (this.mode === 'fb') Fb.del(id); },
+  saveSet() { this.persist(); if (this.mode === 'fb') Fb.putSet(this.set); }
+};
+
+/* ================== Firebase (الوضع السحابي) ================== */
+const Fb = {
+  ready: false,
+  cfg() { if (FIREBASE_CONFIG) return FIREBASE_CONFIG; try { return JSON.parse(localStorage.getItem(APP + '_fbcfg') || 'null'); } catch (e) { return null; } },
+  async init() {
+    const v = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    await loadScript(v + 'firebase-app-compat.js'); await loadScript(v + 'firebase-auth-compat.js'); await loadScript(v + 'firebase-firestore-compat.js');
+    firebase.initializeApp(this.cfg()); this.auth = firebase.auth(); this.fs = firebase.firestore();
+    try { await this.fs.enablePersistence({synchronizeTabs: true}); } catch (e) {}
+    this.ready = true;
+  },
+  listen(cb) {
+    let first = 2; const done = () => { if (first > 0 && --first === 0) cb(true); else if (first <= 0) cb(false); };
+    this.fs.collection('recs').onSnapshot(s => { const db = {}; s.forEach(d => { const r = d.data(), k = r._c; delete r._c; (db[k] = db[k] || []).push(r); }); Store.db = db; done(); }, e => toast(e.message));
+    this.fs.collection('meta').doc('settings').onSnapshot(d => { if (d.exists) Store.set = merge(DEF_SET, d.data()); done(); }, e => toast(e.message));
+  },
+  put(k, r) { return this.fs.collection('recs').doc(r.id).set(Object.assign(clone(r), {_c: k})); },
+  del(id) { return this.fs.collection('recs').doc(id).delete(); },
+  putSet(s) { return this.fs.collection('meta').doc('settings').set(clone(s)); },
+  async putAll(db) { const all = []; for (const k in db) for (const r of db[k]) all.push([k, r]); for (let i = 0; i < all.length; i += 400) { const b = this.fs.batch(); all.slice(i, i + 400).forEach(([k, r]) => b.set(this.fs.collection('recs').doc(r.id), Object.assign(clone(r), {_c: k}))); await b.commit(); } }
+};
+
+/* ================== تفقيط ================== */
+function words(x) {
+  x = Math.floor(x); if (x === 0) return 'صفر';
+  const ones = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+  const tens = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+  const hund = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'];
+  const lt = v => { const h = Math.floor(v / 100), r = v % 100, p = []; if (h) p.push(hund[h]); if (r) { if (r < 20) p.push(ones[r]); else { const o = r % 10, t = Math.floor(r / 10); p.push(o ? ones[o] + ' و' + tens[t] : tens[t]); } } return p.join(' و'); };
+  const sc = [['', '', ''], ['ألف', 'ألفان', 'آلاف'], ['مليون', 'مليونان', 'ملايين'], ['مليار', 'ملياران', 'مليارات']];
+  const parts = []; let i = 0;
+  while (x > 0) { const c = x % 1000; if (c) { let w; if (i === 0) w = lt(c); else if (c === 1) w = sc[i][0]; else if (c === 2) w = sc[i][1]; else if (c <= 10) w = lt(c) + ' ' + sc[i][2]; else w = lt(c) + ' ' + sc[i][0]; parts.unshift(w); } x = Math.floor(x / 1000); i++; }
+  return parts.join(' و');
+}
+function tafqeet(v) { v = r2(v); const i = Math.floor(v), f = Math.round((v - i) * 100); let s = words(i) + ' ريال'; if (f) s += ' و' + words(f) + ' هللة'; return s + ' فقط لا غير'; }
+
+/* ================== رمز QR (هيئة الزكاة والضريبة) ================== */
+function zatca(seller, vat, ts, total, vatAmt) {
+  const enc = new TextEncoder(), b = [];
+  [[1, seller], [2, vat || ''], [3, ts], [4, r2(total).toFixed(2)], [5, r2(vatAmt).toFixed(2)]].forEach(([t, v]) => { const e = enc.encode(String(v)); b.push(t, e.length, ...e); });
+  let s = ''; b.forEach(x => s += String.fromCharCode(x)); return btoa(s);
+}
+function qrImg(text) {
+  if (!window.QRCode) return '';
+  const d = document.createElement('div'); new QRCode(d, {text, width: 130, height: 130, correctLevel: QRCode.CorrectLevel.M});
+  const c = d.querySelector('canvas'); return c ? `<img src="${c.toDataURL()}" width="115" height="115">` : '';
+}
+
+/* ================== التصدير والطباعة ================== */
+function exportXLSX(name, heads, rows) {
+  if (!window.XLSX) return toast('مكتبة Excel لم تُحمّل، تأكد من الاتصال بالإنترنت');
+  const ws = XLSX.utils.aoa_to_sheet([heads, ...rows]); ws['!cols'] = heads.map(() => ({wch: 18}));
+  const wb = XLSX.utils.book_new(); wb.Workbook = {Views: [{RTL: true}]}; XLSX.utils.book_append_sheet(wb, ws, 'تقرير');
+  XLSX.writeFile(wb, name.replace(/[\\/:*?"<>|]/g, '-') + '.xlsx');
+}
+function printHTML(html) {
+  const p = $('#printArea'); p.innerHTML = '<div class="pdoc">' + html + '</div>';
+  document.body.classList.add('printing'); setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 150);
+}
+function docHead(co, title) {
+  const s = Store.set;
+  return `<div class="ph"><div><h2>${esc(s.names[co])}</h2><div>الرقم الضريبي: ${esc(s.vat)}</div>${s.cr[co] ? `<div>السجل التجاري: ${esc(s.cr[co])}</div>` : ''}<div>${esc(s.addr[co])} ${s.phone[co] ? ' - جوال: ' + esc(s.phone[co]) : ''}</div></div><div class="pt">${title}</div></div>`;
+}
+const sigs = (...a) => `<div class="sig">${a.map(x => `<div>${x}</div>`).join('')}</div>`;
+
+/* ================== تعريف الشاشات والسجلات ================== */
+const MET3 = ['نقدي', 'بنك', 'آجل'], MET2 = ['نقدي', 'بنك'], YN = ['نعم', 'لا'];
+const f = (k, l, t = 'text', o = {}) => Object.assign({k, l, t}, o);
+const NO = () => f('no', 'الرقم', 'auto');
+const DT = (l = 'التاريخ') => f('date', l, 'date', {req: 1, def: today});
+const NOTES = () => f('notes', 'ملاحظات', 'area');
+const VATON = (d = 'نعم') => f('vatOn', 'خاضع للضريبة', 'sel', {opts: YN, def: d});
+const refName = (k, id) => { if (!id) return ''; const r = Store.get(k, id); return r ? (r[ENT[k].lbl] || '') : '(محذوف)'; };
+const okCert = c => c.status !== 'مسودة' && c.status !== 'مرفوض';
+const okTrip = t => t.status !== 'ملغاة';
+
+function certCalc(r, vatOn = true) {
+  const w = n(r.work), retAmt = r2(w * n(r.ret) / 100), taxable = r2(w - n(r.adv) - n(r.ded));
+  const vat = vatOn ? vatOf(taxable) : 0, total = r2(taxable + vat);
+  return {retAmt, taxable, vat, total, netPay: r2(total - retAmt)};
+}
+function itemStats(id) {
+  const ins = Store.all('c_stock_in').filter(x => x.item === id), outs = Store.all('c_stock_out').filter(x => x.item === id);
+  const qin = sum(ins, x => x.qty), qout = sum(outs, x => x.qty), cin = sum(ins, x => n(x.qty) * n(x.price));
+  const avg = qin ? r2(cin / qin) : 0; return {qin, qout, bal: r2(qin - qout), avg, val: r2((qin - qout) * avg)};
+}
+const advLeft = (proj, exceptId) => r2(sum(Store.all('c_advances').filter(a => a.project === proj), a => a.amount) - sum(Store.all('c_certs').filter(c => c.project === proj && c.id !== exceptId && okCert(c)), c => c.adv));
+const subAdvLeft = (sub, proj, exceptId) => r2(sum(Store.all('c_sub_advances').filter(a => a.sub === sub && a.project === proj), a => a.amount) - sum(Store.all('c_sub_certs').filter(c => c.sub === sub && c.project === proj && c.id !== exceptId && okCert(c)), c => c.adv));
+
+const CL = {vat: 'الضريبة', total: 'الإجمالي مع الضريبة', retAmt: 'المحتجزات', taxable: 'الخاضع للضريبة', netPay: 'الصافي المستحق', amt: 'المبلغ قبل الضريبة', cost: 'التكلفة', qin: 'الوارد', qout: 'المنصرف', bal: 'الرصيد', avg: 'متوسط التكلفة', val: 'قيمة المخزون', done: 'المنفذ (مستخلصات)', prog: 'نسبة الإنجاز %', left: 'متبقي الدفعة المقدمة', trips: 'عدد الرحلات', alert: 'تنبيه', cnt: 'عدد الرحلات'};
+
+const clientFields = () => [f('name', 'اسم العميل', 'text', {req: 1}), f('phone', 'الجوال'), f('vatno', 'الرقم الضريبي'), f('crno', 'السجل التجاري'), f('addr', 'العنوان'), NOTES()];
+const receiptEnt = (co, clientsK, withProj) => ({
+  t: 'سندات القبض', co, lbl: 'no', f: [NO(), DT(), f('client', 'العميل', 'ref', {ref: clientsK, req: 1}), ...(withProj ? [f('project', 'المشروع (اختياري)', 'ref', {ref: 'c_projects'})] : []),
+    f('amount', 'المبلغ', 'num', {req: 1}), f('method', 'طريقة القبض', 'sel', {opts: MET2, def: 'نقدي'}), f('bank', 'البنك / رقم الشيك أو الحوالة'), f('desc', 'البيان', 'area', {wide: 1})],
+  cols: ['no', 'date', 'client', ...(withProj ? ['project'] : []), 'method', 'amount', 'desc'], sum: ['amount'],
+  print: r => voucherPrint(co, 'سند قبض', r, 'استلمنا من', refName(clientsK, r.client))
+});
+const paymentEnt = (co, cats, withSub) => ({
+  t: 'سندات الصرف', co, lbl: 'no', f: [NO(), DT(), f('cat', 'نوع الصرف', 'sel', {opts: cats, req: 1}), ...(withSub ? [f('sub', 'مقاول الباطن (إن وجد)', 'ref', {ref: 'c_subs'}), f('project', 'المشروع (اختياري)', 'ref', {ref: 'c_projects'})] : []),
+    f('payee', 'المستفيد'), f('amount', 'المبلغ', 'num', {req: 1}), f('method', 'طريقة الصرف', 'sel', {opts: MET2, def: 'نقدي'}), f('bank', 'البنك / رقم الشيك أو الحوالة'), f('desc', 'البيان', 'area', {wide: 1})],
+  cols: ['no', 'date', 'cat', ...(withSub ? ['sub'] : []), 'payee', 'method', 'amount', 'desc'], sum: ['amount'],
+  print: r => voucherPrint(co, 'سند صرف', r, 'يُصرف إلى', r.payee || (r.sub ? refName('c_subs', r.sub) : ''))
+});
+const C_PAYCATS = ['دفعة لمقاول باطن', 'سداد مورد', 'رواتب إدارية', 'إيجار', 'مصروفات إدارية', 'رسوم حكومية', 'أخرى'];
+const T_PAYCATS = ['سداد مورد', 'رواتب إدارية', 'إيجار', 'مصروفات إدارية', 'رسوم حكومية', 'أخرى'];
+const SETTLE = ['دفعة لمقاول باطن', 'سداد مورد'];
+
+const ENT = {
+  /* ---------- المقاولات ---------- */
+  c_clients: {t: 'عملاء المقاولات', co: 'c', lbl: 'name', f: clientFields(), cols: ['name', 'phone', 'vatno', 'addr']},
+  c_projects: {
+    t: 'المشاريع (المباني والعمائر)', co: 'c', lbl: 'name',
+    f: [f('name', 'اسم المشروع', 'text', {req: 1}), f('client', 'العميل (المالك)', 'ref', {ref: 'c_clients', req: 1}), f('type', 'نوع المشروع', 'sel', {opts: ['عمارة سكنية', 'فيلا', 'مبنى تجاري', 'مستودع', 'ترميم وصيانة', 'تشطيبات', 'بنية تحتية', 'أخرى']}),
+      f('loc', 'الموقع'), f('value', 'قيمة العقد (قبل الضريبة)', 'num'), f('start', 'تاريخ البدء', 'date'), f('end', 'تاريخ التسليم المتوقع', 'date'),
+      f('ret', 'نسبة المحتجزات (ضمان الأعمال) %', 'pct', {def: 10}), f('advp', 'نسبة استرداد الدفعة المقدمة من كل مستخلص %', 'pct', {def: 0}),
+      f('status', 'الحالة', 'sel', {opts: ['قيد التنفيذ', 'تحت الدراسة', 'متوقف', 'منتهي'], def: 'قيد التنفيذ'}), NOTES()],
+    cols: ['name', 'client', 'type', 'value', 'done', 'prog', 'left', 'status'], sum: ['value', 'done'],
+    calc: r => { const done = sum(Store.all('c_certs').filter(c => c.project === r.id && okCert(c)), c => c.work); return {done, prog: n(r.value) ? r2(done / n(r.value) * 100) : 0, left: advLeft(r.id)}; }
+  },
+  c_advances: {
+    t: 'الدفعات المقدمة من العملاء', co: 'c', lbl: 'no',
+    f: [NO(), DT(), f('project', 'المشروع', 'ref', {ref: 'c_projects', req: 1}), f('amount', 'مبلغ الدفعة (قبل الضريبة)', 'num', {req: 1}), f('method', 'طريقة الاستلام', 'sel', {opts: MET2, def: 'بنك'}), f('bank', 'رقم المرجع / الشيك'), NOTES()],
+    cols: ['no', 'date', 'project', 'method', 'amount', 'vat', 'total'], sum: ['amount', 'vat', 'total'],
+    calc: r => { const vat = vatOf(r.amount); return {vat, total: r2(n(r.amount) + vat)}; },
+    print: r => advancePrint(r)
+  },
+  c_certs: {
+    t: 'مستخلصات العملاء', co: 'c', lbl: 'no',
+    f: [NO(), DT('تاريخ المستخلص'), f('project', 'المشروع', 'ref', {ref: 'c_projects', req: 1}), f('from', 'الفترة من', 'date'), f('to', 'الفترة إلى', 'date'),
+      f('work', 'قيمة الأعمال المنفذة في هذا المستخلص', 'num', {req: 1, sh: 'قيمة الأعمال'}), f('ret', 'نسبة المحتجزات %', 'pct', {def: 10}), f('adv', 'استرداد من الدفعة المقدمة', 'num', {def: 0, sh: 'استرداد الدفعة'}), f('ded', 'خصومات أخرى', 'num', {def: 0}),
+      f('status', 'الحالة', 'sel', {opts: ['معتمد', 'مسودة', 'مرفوض'], def: 'معتمد'}), f('desc', 'وصف الأعمال المنفذة', 'area', {wide: 1})],
+    cols: ['no', 'date', 'project', 'work', 'retAmt', 'adv', 'taxable', 'vat', 'total', 'netPay', 'status'], sum: ['work', 'retAmt', 'adv', 'taxable', 'vat', 'total', 'netPay'],
+    calc: r => certCalc(r),
+    hook: (r, k) => { const p = Store.get('c_projects', r.project); if (!p) return; const o = {}; if (k === 'project') o.ret = n(p.ret); if ((k === 'project' || k === 'work') && n(p.advp)) o.adv = Math.max(0, Math.min(r2(n(r.work) * n(p.advp) / 100), advLeft(p.id, r.id))); return o; },
+    print: r => certPrint(r, false)
+  },
+  c_subs: {t: 'مقاولو الباطن', co: 'c', lbl: 'name', f: [f('name', 'اسم المقاول / المؤسسة', 'text', {req: 1}), f('spec', 'التخصص', 'sel', {opts: ['هيكل خرساني', 'مباني (بلوك)', 'لياسة', 'كهرباء', 'سباكة', 'دهانات', 'بلاط ورخام', 'عزل', 'ألمنيوم وزجاج', 'نجارة', 'حدادة', 'تكييف', 'أخرى']}), f('phone', 'الجوال'), f('vatno', 'الرقم الضريبي'), f('crno', 'السجل التجاري / الهوية'), f('iban', 'رقم الآيبان'), NOTES()],
+    cols: ['name', 'spec', 'phone', 'vatno', 'iban']},
+  c_subcon: {
+    t: 'عقود مقاولي الباطن', co: 'c', lbl: 'scope',
+    f: [f('sub', 'مقاول الباطن', 'ref', {ref: 'c_subs', req: 1}), f('project', 'المشروع', 'ref', {ref: 'c_projects', req: 1}), f('scope', 'نطاق الأعمال', 'text', {req: 1}), f('value', 'قيمة العقد (قبل الضريبة)', 'num'), f('ret', 'نسبة المحتجزات %', 'pct', {def: 5}), f('start', 'تاريخ البدء', 'date'), f('end', 'تاريخ الانتهاء', 'date'), NOTES()],
+    cols: ['sub', 'project', 'scope', 'value', 'done', 'prog'], sum: ['value', 'done'],
+    calc: r => { const done = sum(Store.all('c_sub_certs').filter(c => c.sub === r.sub && c.project === r.project && okCert(c)), c => c.work); return {done, prog: n(r.value) ? r2(done / n(r.value) * 100) : 0}; }
+  },
+  c_sub_advances: {
+    t: 'دفعات مقدمة لمقاولي الباطن', co: 'c', lbl: 'no',
+    f: [NO(), DT(), f('sub', 'مقاول الباطن', 'ref', {ref: 'c_subs', req: 1}), f('project', 'المشروع', 'ref', {ref: 'c_projects', req: 1}), f('amount', 'المبلغ', 'num', {req: 1}), f('method', 'طريقة الصرف', 'sel', {opts: MET2, def: 'بنك'}), f('bank', 'رقم المرجع / الشيك'), NOTES()],
+    cols: ['no', 'date', 'sub', 'project', 'method', 'amount'], sum: ['amount'],
+    print: r => voucherPrint('c', 'سند صرف دفعة مقدمة', r, 'يُصرف إلى', refName('c_subs', r.sub))
+  },
+  c_sub_certs: {
+    t: 'مستخلصات مقاولي الباطن', co: 'c', lbl: 'no',
+    f: [NO(), DT('تاريخ المستخلص'), f('sub', 'مقاول الباطن', 'ref', {ref: 'c_subs', req: 1}), f('project', 'المشروع', 'ref', {ref: 'c_projects', req: 1}), f('from', 'الفترة من', 'date'), f('to', 'الفترة إلى', 'date'),
+      f('work', 'قيمة الأعمال المنفذة', 'num', {req: 1}), f('ret', 'نسبة المحتجزات %', 'pct', {def: 5}), f('adv', 'استرداد من الدفعة المقدمة', 'num', {def: 0, sh: 'استرداد الدفعة'}), f('ded', 'خصومات / غرامات', 'num', {def: 0}),
+      f('vatOn', 'المقاول مسجل في الضريبة', 'sel', {opts: YN, def: 'نعم'}), f('status', 'الحالة', 'sel', {opts: ['معتمد', 'مسودة', 'مرفوض'], def: 'معتمد'}), f('desc', 'وصف الأعمال', 'area', {wide: 1})],
+    cols: ['no', 'date', 'sub', 'project', 'work', 'retAmt', 'adv', 'taxable', 'vat', 'total', 'netPay', 'status'], sum: ['work', 'retAmt', 'adv', 'taxable', 'vat', 'total', 'netPay'],
+    calc: r => certCalc(r, r.vatOn !== 'لا'),
+    hook: (r, k) => { if (!r.sub || !r.project) return; const o = {}; const sc = Store.all('c_subcon').find(x => x.sub === r.sub && x.project === r.project);
+      if ((k === 'sub' || k === 'project') && sc) o.ret = n(sc.ret);
+      if (k === 'sub' || k === 'project' || k === 'work') { const left = subAdvLeft(r.sub, r.project, r.id); if (left > 0) { const tot = sum(Store.all('c_sub_advances').filter(a => a.sub === r.sub && a.project === r.project), a => a.amount); const frac = sc && n(sc.value) ? tot / n(sc.value) : 0; o.adv = Math.min(left, frac ? r2(n(r.work) * frac) : left, n(r.work)); } }
+      return o; },
+    print: r => certPrint(r, true)
+  },
+  c_items: {t: 'أصناف المخزن', co: 'c', lbl: 'name', f: [f('code', 'كود الصنف'), f('name', 'اسم الصنف', 'text', {req: 1}), f('unit', 'الوحدة', 'sel', {opts: ['حبة', 'كيس', 'طن', 'م3', 'م2', 'متر طولي', 'لتر', 'كرتون', 'لفة', 'طقم', 'أخرى']}), f('min', 'حد إعادة الطلب', 'num'), NOTES()],
+    cols: ['code', 'name', 'unit', 'qin', 'qout', 'bal', 'avg', 'val', 'alert'], sum: ['val'],
+    calc: r => { const s = itemStats(r.id); s.alert = n(r.min) && s.bal <= n(r.min) ? 'تحت حد الطلب' : ''; return s; }},
+  c_stock_in: {
+    t: 'توريد مواد للمخزن', co: 'c', lbl: 'no',
+    f: [NO(), DT(), f('item', 'الصنف', 'ref', {ref: 'c_items', req: 1}), f('qty', 'الكمية', 'num', {req: 1}), f('price', 'سعر الوحدة (قبل الضريبة)', 'num', {req: 1}), f('supplier', 'المورد'), f('inv', 'رقم فاتورة المورد'), VATON(), f('method', 'طريقة الدفع', 'sel', {opts: MET3, def: 'آجل'}), NOTES()],
+    cols: ['no', 'date', 'item', 'qty', 'price', 'amt', 'vat', 'total', 'supplier', 'method'], sum: ['amt', 'vat', 'total'],
+    calc: r => { const amt = r2(n(r.qty) * n(r.price)), vat = vatOf(amt, r.vatOn); return {amt, vat, total: r2(amt + vat)}; }
+  },
+  c_stock_out: {
+    t: 'صرف مواد للمشاريع', co: 'c', lbl: 'no',
+    f: [NO(), DT(), f('item', 'الصنف', 'ref', {ref: 'c_items', req: 1}), f('qty', 'الكمية', 'num', {req: 1}), f('project', 'المشروع', 'ref', {ref: 'c_projects', req: 1}), f('recv', 'المستلم'), NOTES()],
+    cols: ['no', 'date', 'item', 'qty', 'project', 'cost', 'recv'], sum: ['cost'],
+    calc: r => ({cost: r2(n(r.qty) * itemStats(r.item).avg)}),
+    check: r => { const s = itemStats(r.item); const old = r.id ? n((Store.get('c_stock_out', r.id) || {}).qty) : 0; return n(r.qty) > s.bal + old ? 'الكمية أكبر من رصيد الصنف في المخزن (' + (s.bal + old) + ')' : ''; },
+    print: r => issuePrint(r)
+  },
+  c_expenses: {
+    t: 'مصروفات المشاريع', co: 'c', lbl: 'no',
+    f: [NO(), DT(), f('project', 'المشروع', 'ref', {ref: 'c_projects', req: 1}), f('type', 'نوع المصروف', 'sel', {opts: ['أجور عمالة', 'إيجار معدات', 'نقل', 'مواد مشتراة مباشرة', 'كهرباء ومياه', 'رسوم وتصاريح', 'سكن وإعاشة', 'أخرى'], req: 1}),
+      f('amount', 'المبلغ (قبل الضريبة)', 'num', {req: 1}), VATON('لا'), f('method', 'طريقة الدفع', 'sel', {opts: MET3, def: 'نقدي'}), f('supplier', 'المورد / المستفيد'), f('desc', 'البيان', 'area', {wide: 1})],
+    cols: ['no', 'date', 'project', 'type', 'amount', 'vat', 'total', 'method', 'desc'], sum: ['amount', 'vat', 'total'],
+    calc: r => { const vat = vatOf(r.amount, r.vatOn); return {vat, total: r2(n(r.amount) + vat)}; }
+  },
+  c_receipts: receiptEnt('c', 'c_clients', true),
+  c_payments: paymentEnt('c', C_PAYCATS, true),
+
+  /* ---------- النقليات ---------- */
+  t_clients: {t: 'عملاء النقليات', co: 't', lbl: 'name', f: clientFields(), cols: ['name', 'phone', 'vatno', 'addr']},
+  t_drivers: {
+    t: 'سجل السائقين', co: 't', lbl: 'name',
+    f: [f('name', 'اسم السائق', 'text', {req: 1}), f('nat', 'الجنسية'), f('idno', 'رقم الهوية / الإقامة'), f('idexp', 'تاريخ انتهاء الإقامة / الهوية', 'date'), f('lic', 'رقم رخصة القيادة'), f('licexp', 'تاريخ انتهاء الرخصة', 'date'),
+      f('phone', 'الجوال'), f('salary', 'الراتب الشهري', 'num'), f('hire', 'تاريخ التعيين', 'date'), f('status', 'الحالة', 'sel', {opts: ['على رأس العمل', 'إجازة', 'منتهية خدماته'], def: 'على رأس العمل'}), NOTES()],
+    cols: ['name', 'nat', 'idno', 'idexp', 'lic', 'licexp', 'phone', 'salary', 'status', 'alert'],
+    calc: r => ({alert: [['الإقامة', r.idexp], ['الرخصة', r.licexp]].map(([l, d]) => { const x = daysTo(d); return x === null ? '' : x < 0 ? l + ' منتهية' : x <= n(Store.set.alertDays) ? l + ' تنتهي خلال ' + x + ' يوم' : ''; }).filter(Boolean).join(' - ')})
+  },
+  t_vehicles: {
+    t: 'سجل السيارات', co: 't', lbl: 'plate',
+    f: [f('plate', 'رقم اللوحة', 'text', {req: 1}), f('type', 'نوع السيارة', 'sel', {opts: ['تريلا', 'قلاب', 'دينا', 'لوري', 'سطحة', 'صهريج', 'بيك أب', 'باص', 'معدة ثقيلة', 'أخرى']}), f('make', 'الماركة / الموديل'), f('year', 'سنة الصنع'), f('chassis', 'رقم الهيكل'),
+      f('regexp', 'انتهاء الاستمارة', 'date'), f('insexp', 'انتهاء التأمين', 'date'), f('fahexp', 'انتهاء الفحص الدوري', 'date'), f('opexp', 'انتهاء بطاقة التشغيل', 'date'),
+      f('driver', 'السائق الحالي', 'ref', {ref: 't_drivers'}), f('odo', 'قراءة العداد', 'num'), f('status', 'الحالة', 'sel', {opts: ['تعمل', 'في الصيانة', 'متوقفة', 'مباعة'], def: 'تعمل'}), NOTES()],
+    cols: ['plate', 'type', 'make', 'year', 'driver', 'regexp', 'insexp', 'fahexp', 'status', 'alert'],
+    calc: r => ({alert: [['الاستمارة', r.regexp], ['التأمين', r.insexp], ['الفحص', r.fahexp], ['بطاقة التشغيل', r.opexp]].map(([l, d]) => { const x = daysTo(d); return x === null ? '' : x < 0 ? l + ' منتهي' : x <= n(Store.set.alertDays) ? l + ' خلال ' + x + ' يوم' : ''; }).filter(Boolean).join(' - ')})
+  },
+  t_trips: {
+    t: 'الرحلات', co: 't', lbl: 'no',
+    f: [NO(), DT('تاريخ الرحلة'), f('vehicle', 'السيارة', 'ref', {ref: 't_vehicles', req: 1}), f('driver', 'السائق', 'ref', {ref: 't_drivers', req: 1}), f('client', 'العميل', 'ref', {ref: 't_clients', req: 1}),
+      f('from', 'من'), f('to', 'إلى'), f('cargo', 'نوع الحمولة'), f('qty', 'الكمية / الوزن'), f('wb', 'رقم بوليصة الشحن'),
+      f('amount', 'أجرة الرحلة (قبل الضريبة)', 'num', {req: 1}), VATON(), f('status', 'الحالة', 'sel', {opts: ['منفذة', 'قيد التنفيذ', 'ملغاة'], def: 'منفذة'}), NOTES()],
+    cols: ['no', 'date', 'vehicle', 'driver', 'client', 'from', 'to', 'amount', 'vat', 'total', 'status'], sum: ['amount', 'vat', 'total'],
+    calc: r => { const vat = r.status === 'ملغاة' ? 0 : vatOf(r.amount, r.vatOn); return {vat, total: r2(n(r.amount) + vat)}; },
+    hook: (r, k) => { if (k === 'vehicle') { const v = Store.get('t_vehicles', r.vehicle); if (v && v.driver) return {driver: v.driver}; } },
+    print: r => tripInvoicePrint(r)
+  },
+  t_invoices: {
+    t: 'الفواتير المجمعة للعملاء', co: 't', lbl: 'no',
+    f: [NO(), DT('تاريخ الفاتورة'), f('client', 'العميل', 'ref', {ref: 't_clients', req: 1}), f('from', 'رحلات من تاريخ', 'date', {req: 1}), f('to', 'إلى تاريخ', 'date', {req: 1}), NOTES()],
+    cols: ['no', 'date', 'client', 'from', 'to', 'cnt', 'amt', 'vat', 'total'], sum: ['amt', 'vat', 'total'],
+    calc: r => { const tr = invTrips(r); return {cnt: tr.length, amt: sum(tr, t => t.amount), vat: sum(tr, t => ENT.t_trips.calc(t).vat), total: sum(tr, t => ENT.t_trips.calc(t).total)}; },
+    print: r => groupInvoicePrint(r)
+  },
+  t_vexp: {
+    t: 'مصروفات السيارات', co: 't', lbl: 'no',
+    f: [NO(), DT(), f('vehicle', 'السيارة', 'ref', {ref: 't_vehicles', req: 1}), f('type', 'نوع المصروف', 'sel', {opts: ['وقود', 'صيانة', 'زيوت', 'إطارات', 'قطع غيار', 'مخالفات', 'تأمين', 'تجديد وثائق', 'رسوم طرق', 'أخرى'], req: 1}),
+      f('amount', 'المبلغ (قبل الضريبة)', 'num', {req: 1}), VATON(), f('method', 'طريقة الدفع', 'sel', {opts: MET3, def: 'نقدي'}), f('supplier', 'المورد / الورشة / المحطة'), f('odo', 'قراءة العداد', 'num'), f('desc', 'البيان', 'area', {wide: 1})],
+    cols: ['no', 'date', 'vehicle', 'type', 'amount', 'vat', 'total', 'method', 'supplier'], sum: ['amount', 'vat', 'total'],
+    calc: r => { const vat = vatOf(r.amount, r.vatOn); return {vat, total: r2(n(r.amount) + vat)}; }
+  },
+  t_dmov: {
+    t: 'رواتب وسلف السائقين', co: 't', lbl: 'no',
+    f: [NO(), DT(), f('driver', 'السائق', 'ref', {ref: 't_drivers', req: 1}), f('type', 'نوع الحركة', 'sel', {opts: ['راتب', 'سلفة', 'مكافأة', 'بدل رحلات', 'خصم', 'استرداد سلفة'], req: 1}),
+      f('month', 'عن شهر', 'month'), f('amount', 'المبلغ', 'num', {req: 1}), f('method', 'طريقة الصرف', 'sel', {opts: MET2, def: 'نقدي'}), NOTES()],
+    cols: ['no', 'date', 'driver', 'type', 'month', 'amount', 'method', 'notes'], sum: ['amount'],
+    print: r => voucherPrint('t', 'سند صرف - ' + r.type, r, 'يُصرف إلى السائق', refName('t_drivers', r.driver))
+  },
+  t_receipts: receiptEnt('t', 't_clients', false),
+  t_payments: paymentEnt('t', T_PAYCATS, false)
+};
+const invTrips = r => Store.all('t_trips').filter(t => t.client === r.client && okTrip(t) && t.date >= (r.from || '') && t.date <= (r.to || '9999')).sort((a, b) => a.date.localeCompare(b.date));
+const DMOV_OUT = ['راتب', 'سلفة', 'مكافأة', 'بدل رحلات'];
+
+/* ================== نماذج الطباعة ================== */
+function infoTable(pairs) { return `<table class="info">${pairs.reduce((h, p, i) => h + (i % 2 === 0 ? '<tr>' : '') + `<td><b>${p[0]}:</b> ${esc(p[1])}</td>` + (i % 2 === 1 ? '</tr>' : ''), '')}</table>`; }
+function voucherPrint(co, title, r, who, name) {
+  return docHead(co, title) + infoTable([['رقم السند', r.no], ['التاريخ', r.date], [who, name], ['طريقة الدفع', (r.method || '') + (r.bank ? ' - ' + r.bank : '')], ...(r.project ? [['المشروع', refName('c_projects', r.project)]] : []), ...(r.cat ? [['النوع', r.cat]] : [])]) +
+    `<table><tr><th>المبلغ</th><td class="n" style="font-size:18px;font-weight:800">${fmt(r.amount)} ريال</td></tr></table><div class="words">المبلغ كتابةً: ${tafqeet(r.amount)}</div>` +
+    `<div class="words">وذلك عن: ${esc(r.desc || r.notes || r.type || '')}</div>` + sigs('المحاسب', 'المستلم', 'المدير العام');
+}
+function certPrint(r, isSub) {
+  const k = isSub ? 'c_sub_certs' : 'c_certs', c = certCalc(r, !isSub || r.vatOn !== 'لا'), p = Store.get('c_projects', r.project) || {};
+  const prev = Store.all(k).filter(x => x.project === r.project && (!isSub || x.sub === r.sub) && okCert(x) && x.id !== r.id && ((x.date || '') < (r.date || '') || (x.date === r.date && n(x.no) < n(r.no))));
+  const prevWork = sum(prev, x => x.work), cum = r2(prevWork + n(r.work));
+  const party = isSub ? ['مقاول الباطن', refName('c_subs', r.sub)] : ['العميل', refName('c_clients', p.client)];
+  const s = Store.set, ts = (r.date || today()) + 'T12:00:00Z';
+  const qr = isSub ? '' : `<div style="text-align:center">${qrImg(zatca(s.names.c, s.vat, ts, c.total, c.vat))}</div>`;
+  return docHead('c', isSub ? 'مستخلص مقاول باطن' : 'مستخلص أعمال - فاتورة ضريبية') + infoTable([['رقم المستخلص', r.no], ['التاريخ', r.date], party, ['المشروع', p.name || ''], ['الفترة', (r.from || '') + ' إلى ' + (r.to || '')], ['قيمة العقد', fmt(p.value)], ...(!isSub ? [['الرقم الضريبي للعميل', (Store.get('c_clients', p.client) || {}).vatno || '']] : [['الرقم الضريبي للمقاول', (Store.get('c_subs', r.sub) || {}).vatno || '']])]) +
+    `<table><tr><th>البيان</th><th>المبلغ</th></tr>
+    <tr><td>إجمالي الأعمال المنفذة حتى تاريخه (تراكمي)</td><td class="n">${fmt(cum)}</td></tr>
+    <tr><td>يخصم: ما سبق صرفه في المستخلصات السابقة (${prev.length})</td><td class="n">${fmt(prevWork)}</td></tr>
+    <tr class="tot"><td>قيمة أعمال هذا المستخلص</td><td class="n">${fmt(r.work)}</td></tr>
+    <tr><td>يخصم: استرداد الدفعة المقدمة</td><td class="n">${fmt(r.adv)}</td></tr>
+    <tr><td>يخصم: خصومات أخرى</td><td class="n">${fmt(r.ded)}</td></tr>
+    <tr class="tot"><td>المبلغ الخاضع للضريبة</td><td class="n">${fmt(c.taxable)}</td></tr>
+    <tr><td>ضريبة القيمة المضافة ${rate()}%</td><td class="n">${fmt(c.vat)}</td></tr>
+    <tr class="tot"><td>الإجمالي شامل الضريبة</td><td class="n">${fmt(c.total)}</td></tr>
+    <tr><td>يخصم: المحتجزات (ضمان الأعمال) ${n(r.ret)}%</td><td class="n">${fmt(c.retAmt)}</td></tr>
+    <tr class="tot"><td>صافي المستحق الدفع</td><td class="n">${fmt(c.netPay)}</td></tr></table>
+    <div class="words">صافي المستحق كتابةً: ${tafqeet(c.netPay)}</div>${r.desc ? `<div class="words">وصف الأعمال: ${esc(r.desc)}</div>` : ''}${qr}` +
+    sigs('مهندس الموقع', 'المحاسب', isSub ? 'مقاول الباطن' : 'المالك / الاستشاري');
+}
+function advancePrint(r) {
+  const p = Store.get('c_projects', r.project) || {}, cl = Store.get('c_clients', p.client) || {}, c = ENT.c_advances.calc(r), s = Store.set;
+  return docHead('c', 'فاتورة ضريبية - دفعة مقدمة') + infoTable([['رقم الفاتورة', 'ADV-' + r.no], ['التاريخ', r.date], ['العميل', cl.name || ''], ['الرقم الضريبي للعميل', cl.vatno || ''], ['المشروع', p.name || ''], ['طريقة الاستلام', r.method]]) +
+    `<table><tr><th>البيان</th><th>المبلغ</th></tr><tr><td>دفعة مقدمة عن عقد مشروع ${esc(p.name || '')}</td><td class="n">${fmt(r.amount)}</td></tr><tr><td>ضريبة القيمة المضافة ${rate()}%</td><td class="n">${fmt(c.vat)}</td></tr><tr class="tot"><td>الإجمالي</td><td class="n">${fmt(c.total)}</td></tr></table>
+    <div class="words">${tafqeet(c.total)}</div><div style="text-align:center">${qrImg(zatca(s.names.c, s.vat, r.date + 'T12:00:00Z', c.total, c.vat))}</div>` + sigs('المحاسب', 'المدير العام');
+}
+function issuePrint(r) {
+  const it = Store.get('c_items', r.item) || {};
+  return docHead('c', 'إذن صرف مواد') + infoTable([['رقم الإذن', r.no], ['التاريخ', r.date], ['المشروع', refName('c_projects', r.project)], ['المستلم', r.recv]]) +
+    `<table><tr><th>الصنف</th><th>الوحدة</th><th>الكمية</th></tr><tr><td>${esc(it.name || '')}</td><td>${esc(it.unit || '')}</td><td class="n">${esc(r.qty)}</td></tr></table>${r.notes ? `<div class="words">${esc(r.notes)}</div>` : ''}` + sigs('أمين المخزن', 'المستلم', 'مدير المشروع');
+}
+function tripsInvoiceHTML(no, date, clientId, trips) {
+  const cl = Store.get('t_clients', clientId) || {}, s = Store.set;
+  let amt = 0, vat = 0;
+  const rows = trips.map((t, i) => { const c = ENT.t_trips.calc(t); amt += n(t.amount); vat += c.vat; return `<tr><td>${i + 1}</td><td>${t.date}</td><td>${esc(refName('t_vehicles', t.vehicle))}</td><td>${esc(t.from || '')} ← ${esc(t.to || '')}</td><td>${esc(t.cargo || '')} ${esc(t.qty || '')}</td><td>${esc(t.wb || '')}</td><td class="n">${fmt(t.amount)}</td><td class="n">${fmt(c.vat)}</td><td class="n">${fmt(c.total)}</td></tr>`; }).join('');
+  amt = r2(amt); vat = r2(vat); const tot = r2(amt + vat);
+  return docHead('t', 'فاتورة ضريبية') + infoTable([['رقم الفاتورة', no], ['التاريخ', date], ['العميل', cl.name || ''], ['الرقم الضريبي للعميل', cl.vatno || ''], ['العنوان', cl.addr || ''], ['الجوال', cl.phone || '']]) +
+    `<table><tr><th>#</th><th>التاريخ</th><th>السيارة</th><th>المسار</th><th>الحمولة</th><th>البوليصة</th><th>الأجرة</th><th>الضريبة</th><th>الإجمالي</th></tr>${rows}
+    <tr class="tot"><td colspan="6">الإجمالي</td><td class="n">${fmt(amt)}</td><td class="n">${fmt(vat)}</td><td class="n">${fmt(tot)}</td></tr></table>
+    <div class="words">${tafqeet(tot)}</div><div style="text-align:center">${qrImg(zatca(s.names.t, s.vat, date + 'T12:00:00Z', tot, vat))}</div>` + sigs('المحاسب', 'المدير العام', 'استلام العميل');
+}
+const tripInvoicePrint = r => tripsInvoiceHTML('TR-' + r.no, r.date, r.client, [r]);
+const groupInvoicePrint = r => tripsInvoiceHTML('INV-' + r.no, r.date, r.client, invTrips(r)).replace('<table><tr><th>#', `<div><b>عن الرحلات المنفذة في الفترة من ${esc(r.from)} إلى ${esc(r.to)}</b></div><table><tr><th>#`);
+
+/* ================== القائمة الجانبية ================== */
+const NAV = [
+  ['g', 'عام', [['home', '🏠 الرئيسية']]],
+  ['c', 'بنود التنمية للمقاولات', [['c_projects', '🏗️ المشاريع'], ['c_clients', '👥 العملاء'], ['c_advances', '💰 الدفعات المقدمة'], ['c_certs', '📄 مستخلصات العملاء'], ['c_subs', '👷 مقاولو الباطن'], ['c_subcon', '📝 عقود الباطن'], ['c_sub_advances', '💸 دفعات مقدمة للباطن'], ['c_sub_certs', '📑 مستخلصات الباطن'], ['c_items', '📦 أصناف المخزن'], ['c_stock_in', '⬇️ توريد للمخزن'], ['c_stock_out', '⬆️ صرف للمشاريع'], ['c_expenses', '🧾 مصروفات المشاريع'], ['c_receipts', '📥 سندات القبض'], ['c_payments', '📤 سندات الصرف'], ['rep_c', '📊 تقارير المقاولات']]],
+  ['t', 'ربوع الجود للنقليات', [['t_trips', '🚚 الرحلات'], ['t_invoices', '🧾 الفواتير المجمعة'], ['t_vehicles', '🚛 سجل السيارات'], ['t_drivers', '🪪 سجل السائقين'], ['t_clients', '👥 العملاء'], ['t_vexp', '⛽ مصروفات السيارات'], ['t_dmov', '💵 رواتب وسلف السائقين'], ['t_receipts', '📥 سندات القبض'], ['t_payments', '📤 سندات الصرف'], ['rep_t', '📊 تقارير النقليات']]],
+  ['g', 'عام', [['vat', '🧮 إقرار ضريبة القيمة المضافة'], ['alerts', '🔔 التنبيهات'], ['settings', '⚙️ الإعدادات والنسخ الاحتياطي']]]
+];
+let CUR = 'home';
+function buildNav() {
+  $('#nav').innerHTML = NAV.map(([co, t, items]) => `<div class="grp ${co}">${t}</div>` + items.map(([k, l]) => `<a data-p="${k}" onclick="go('${k}')">${l}</a>`).join('')).join('');
+  $('#brand').innerHTML = esc(Store.set.names.c) + '<br>' + esc(Store.set.names.t);
+}
+function go(p) { CUR = p; render(); $('#side').classList.remove('open'); window.scrollTo(0, 0); }
+function render() {
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.p === CUR));
+  $('#vatTop').textContent = Store.set.vat ? 'الرقم الضريبي: ' + Store.set.vat : '';
+  $('#modeTop').textContent = Store.mode === 'fb' ? '☁️ سحابي' : '💾 محلي';
+  const m = $('#main');
+  if (ENT[CUR]) m.innerHTML = listPage(CUR);
+  else if (CUR === 'home') m.innerHTML = homePage();
+  else if (CUR === 'rep_c' || CUR === 'rep_t') m.innerHTML = reportsPage(CUR.slice(4));
+  else if (CUR === 'vat') { m.innerHTML = vatPage(); runVat(); }
+  else if (CUR === 'alerts') m.innerHTML = alertsPage();
+  else if (CUR === 'settings') m.innerHTML = settingsPage();
+  const t = ENT[CUR] ? ENT[CUR].t : (document.querySelector(`#nav a[data-p="${CUR}"]`) || {}).textContent || '';
+  $('#titleTop').textContent = t;
+}
+
+/* ================== شاشات القوائم ================== */
+const LS = {};
+const fieldOf = (k, c) => ENT[k].f.find(x => x.k === c);
+const colLabel = (k, c) => { const fd = fieldOf(k, c) || {}; return fd.sh || fd.l || CL[c] || c; };
+function cellRaw(k, c, x) { const fd = fieldOf(k, c); if (fd) return fd.t === 'ref' ? refName(fd.ref, x.r[c]) : (x.r[c] ?? ''); return x.c[c] ?? ''; }
+function isNumCol(k, c, rows) { const fd = fieldOf(k, c); if (fd) return fd.t === 'num' || fd.t === 'pct'; return rows.length ? typeof rows[0].c[c] === 'number' : !!(ENT[k].sum || []).includes(c); }
+function rowsOf(k) {
+  const E = ENT[k], st = LS[k] || (LS[k] = {q: '', from: '', to: ''});
+  let a = Store.all(k).map(r => ({r, c: E.calc ? E.calc(r) : {}}));
+  if (st.from) a = a.filter(x => !x.r.date || x.r.date >= st.from);
+  if (st.to) a = a.filter(x => !x.r.date || x.r.date <= st.to);
+  if (st.q) { const q = st.q.toLowerCase(); a = a.filter(x => E.cols.map(c => cellRaw(k, c, x)).join(' ').toLowerCase().includes(q)); }
+  const hasDate = E.f.some(x => x.k === 'date');
+  a.sort((p, q) => hasDate ? ((q.r.date || '').localeCompare(p.r.date || '') || n(q.r.no) - n(p.r.no)) : String(p.r[E.lbl] || '').localeCompare(String(q.r[E.lbl] || ''), 'ar'));
+  return a;
+}
+function listPage(k) {
+  const E = ENT[k], st = LS[k] || (LS[k] = {q: '', from: '', to: ''}), hasDate = E.f.some(x => x.k === 'date');
+  return `<div class="ph1"><span class="badge ${E.co}">${E.co === 'c' ? 'المقاولات' : 'النقليات'}</span><h2>${E.t}</h2>
+  <button class="btn ${E.co === 't' ? 't' : ''}" onclick="openForm('${k}')">＋ إضافة جديد</button>
+  <button class="btn s" onclick="exportList('${k}')">⬇ Excel</button><button class="btn s" onclick="printList('${k}')">🖨 طباعة / PDF</button></div>
+  <div class="flt"><input id="q" placeholder="🔍 بحث..." value="${esc(st.q)}" oninput="LS['${k}'].q=this.value;$('#lt').innerHTML=listTable('${k}')">
+  ${hasDate ? `من <input type="date" value="${st.from}" onchange="LS['${k}'].from=this.value;$('#lt').innerHTML=listTable('${k}')"> إلى <input type="date" value="${st.to}" onchange="LS['${k}'].to=this.value;$('#lt').innerHTML=listTable('${k}')">` : ''}</div>
+  <div id="lt">${listTable(k)}</div>`;
+}
+function listTable(k) {
+  const E = ENT[k], rows = rowsOf(k);
+  if (!rows.length) return `<div class="tw"><div class="empty">لا توجد سجلات بعد — اضغط «إضافة جديد»</div></div>`;
+  const nums = E.cols.map(c => isNumCol(k, c, rows));
+  const sums = E.sum || [];
+  const td = (c, x, i) => { const v = cellRaw(k, c, x); if (c === 'alert' && v) return `<td style="color:#c0392b;font-weight:700">${esc(v)}</td>`; return nums[i] ? `<td class="n">${fieldOf(k, c) && fieldOf(k, c).t === 'pct' || c === 'prog' ? esc(v) + '%' : ['qty', 'qin', 'qout', 'bal', 'odo', 'min'].includes(c) ? esc(v) : fmt(v)}</td>` : `<td>${esc(v)}</td>`; };
+  return `<div class="tw"><table class="tb"><thead><tr>${E.cols.map(c => `<th>${colLabel(k, c)}</th>`).join('')}<th></th></tr></thead><tbody>
+  ${rows.map(x => `<tr>${E.cols.map((c, i) => td(c, x, i)).join('')}<td><div class="act"><button class="btn s sm" onclick="openForm('${k}','${x.r.id}')">تعديل</button><button class="btn s sm" onclick="printRec('${k}','${x.r.id}')">🖨</button><button class="btn r sm" onclick="delRec('${k}','${x.r.id}')">حذف</button></div></td></tr>`).join('')}</tbody>
+  <tfoot><tr>${E.cols.map((c, i) => `<td class="${nums[i] ? 'n' : ''}">${i === 0 ? 'الإجمالي (' + rows.length + ')' : sums.includes(c) ? fmt(sum(rows, x => cellRaw(k, c, x))) : ''}</td>`).join('')}<td></td></tr></tfoot></table></div>`;
+}
+function listData(k) { const E = ENT[k], rows = rowsOf(k); return {heads: E.cols.map(c => colLabel(k, c)), rows: rows.map(x => E.cols.map(c => { const v = cellRaw(k, c, x); return typeof v === 'number' ? v : (isNumCol(k, c, rows) && v !== '' ? n(v) : v); }))}; }
+function exportList(k) { const d = listData(k); exportXLSX(ENT[k].t, d.heads, d.rows); }
+function printList(k) { const d = listData(k); printHTML(docHead(ENT[k].co, ENT[k].t) + tableHTML(d.heads, d.rows)); }
+function tableHTML(heads, rows, foot) { return `<table><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(v => typeof v === 'number' ? `<td class="n">${fmt(v)}</td>` : `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}${foot ? `<tr class="tot">${foot.map(v => typeof v === 'number' ? `<td class="n">${fmt(v)}</td>` : `<td>${esc(v)}</td>`).join('')}</tr>` : ''}</table>`; }
+function printRec(k, id) {
+  const E = ENT[k], r = Store.get(k, id);
+  if (E.print) return printHTML(E.print(r));
+  const c = E.calc ? E.calc(r) : {};
+  printHTML(docHead(E.co, E.t) + `<table>${E.f.map(fd => `<tr><th style="width:35%">${fd.l}</th><td>${esc(fd.t === 'ref' ? refName(fd.ref, r[fd.k]) : fd.t === 'num' ? fmt(r[fd.k]) : r[fd.k])}</td></tr>`).join('')}${Object.keys(c).map(x => `<tr><th>${CL[x] || x}</th><td>${esc(typeof c[x] === 'number' ? fmt(c[x]) : c[x])}</td></tr>`).join('')}</table>`);
+}
+function usedBy(k, id) {
+  for (const ek in ENT) for (const fd of ENT[ek].f) if (fd.t === 'ref' && fd.ref === k && Store.all(ek).some(r => r[fd.k] === id)) return ENT[ek].t;
+  return '';
+}
+function delRec(k, id) {
+  const u = usedBy(k, id); if (u) return alert('لا يمكن الحذف لأن هذا السجل مستخدم في: ' + u);
+  if (!confirm('هل تريد حذف هذا السجل نهائياً؟')) return;
+  Store.del(k, id); render(); toast('تم الحذف');
+}
+
+/* ================== نموذج الإدخال ================== */
+let EDIT = null;
+function nextNo(k) { return Store.all(k).reduce((m, r) => Math.max(m, n(r.no)), 0) + 1; }
+function openForm(k, id) {
+  const E = ENT[k]; let r;
+  if (id) r = clone(Store.get(k, id));
+  else { r = {}; E.f.forEach(fd => { if (fd.def !== undefined) r[fd.k] = typeof fd.def === 'function' ? fd.def() : fd.def; }); if (E.f.some(x => x.k === 'no')) r.no = nextNo(k); }
+  EDIT = {k, r};
+  const inp = fd => {
+    const v = r[fd.k] ?? '', a = `data-k="${fd.k}"`;
+    if (fd.t === 'auto') return `<input ${a} value="${esc(v)}" readonly>`;
+    if (fd.t === 'sel') return `<select ${a}>${fd.req ? '' : '<option value=""></option>'}${fd.opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    if (fd.t === 'ref') { const list = Store.all(fd.ref).slice().sort((p, q) => String(p[ENT[fd.ref].lbl]).localeCompare(String(q[ENT[fd.ref].lbl]), 'ar')); return `<select ${a}><option value="">— اختر —</option>${list.map(o => `<option value="${o.id}" ${o.id === v ? 'selected' : ''}>${esc(o[ENT[fd.ref].lbl])}</option>`).join('')}</select>${list.length ? '' : `<small style="color:#c0392b">أضف ${ENT[fd.ref].t} أولاً</small>`}`; }
+    if (fd.t === 'area') return `<textarea ${a} rows="2">${esc(v)}</textarea>`;
+    const ty = {num: 'number', pct: 'number', date: 'date', month: 'month'}[fd.t] || 'text';
+    return `<input ${a} type="${ty}" ${ty === 'number' ? 'step="any"' : ''} value="${esc(v)}">`;
+  };
+  $('#modal').innerHTML = `<div class="mbox"><h3>${id ? 'تعديل' : 'إضافة'} — ${E.t}</h3><form id="mform" class="fg" oninput="formChange(event)" onchange="formChange(event)" onsubmit="return false">
+    ${E.f.map(fd => `<div class="${fd.req ? 'req' : ''} ${fd.wide || fd.t === 'area' ? 'wide' : ''}"><label>${fd.l}</label>${inp(fd)}</div>`).join('')}</form>
+    <div id="calcBox"></div><div class="err" id="ferr"></div>
+    <div class="mfoot"><button class="btn g" onclick="saveForm()">💾 حفظ</button>${E.print || true ? `<button class="btn s" onclick="saveForm(true)">💾 حفظ وطباعة</button>` : ''}<button class="btn s" onclick="closeModal()">إلغاء</button></div></div>`;
+  $('#modal').classList.remove('hide'); updCalc();
+  const first = $('#mform input:not([readonly]),#mform select'); if (first) first.focus();
+}
+function readForm() {
+  document.querySelectorAll('#mform [data-k]').forEach(el => { const fd = fieldOf(EDIT.k, el.dataset.k); let v = el.value; if ((fd.t === 'num' || fd.t === 'pct' || fd.t === 'auto') && v !== '') v = Number(v); EDIT.r[fd.k] = v; });
+}
+function formChange(e) {
+  if (!e.target.dataset || !e.target.dataset.k) return;
+  readForm(); const E = ENT[EDIT.k];
+  if (E.hook && e.type === 'change' || E.hook && e.target.dataset.k === 'work') {
+    const ch = E.hook(EDIT.r, e.target.dataset.k) || {};
+    Object.entries(ch).forEach(([kk, v]) => { EDIT.r[kk] = v; const el = document.querySelector(`#mform [data-k="${kk}"]`); if (el && el !== e.target) el.value = v; });
+  }
+  updCalc();
+}
+function updCalc() {
+  const E = ENT[EDIT.k]; if (!E.calc) return;
+  const c = E.calc(EDIT.r);
+  $('#calcBox').innerHTML = Object.entries(c).filter(([k, v]) => typeof v === 'number' || v).map(([k, v]) => `<div><span>${CL[k] || k}</span><b>${typeof v === 'number' ? (k === 'prog' ? v + '%' : ['qin', 'qout', 'bal', 'cnt'].includes(k) ? v : fmt(v)) : esc(v)}</b></div>`).join('');
+}
+function saveForm(andPrint) {
+  readForm(); const E = ENT[EDIT.k], r = EDIT.r;
+  const miss = E.f.filter(fd => fd.req && (r[fd.k] === '' || r[fd.k] === undefined || r[fd.k] === null));
+  if (miss.length) { $('#ferr').textContent = 'يرجى تعبئة: ' + miss.map(x => x.l).join('، '); return; }
+  if (E.check) { const m = E.check(r); if (m) { $('#ferr').textContent = m; return; } }
+  const saved = Store.save(EDIT.k, r); const k = EDIT.k;
+  closeModal(); render(); toast('تم الحفظ');
+  if (andPrint) printRec(k, saved.id);
+}
+function closeModal() { $('#modal').classList.add('hide'); $('#modal').innerHTML = ''; EDIT = null; }
+
+/* ================== الرئيسية ================== */
+function homePage() {
+  const y = today().slice(0, 4), m = today().slice(0, 7);
+  const projAct = Store.all('c_projects').filter(p => p.status === 'قيد التنفيذ').length;
+  const certsY = sum(Store.all('c_certs').filter(c => okCert(c) && (c.date || '').startsWith(y)), c => c.work);
+  const tripsM = Store.all('t_trips').filter(t => okTrip(t) && (t.date || '').startsWith(m));
+  const cb = treasury('c', '', '9999-12-31'), tb = treasury('t', '', '9999-12-31');
+  const recvC = Store.all('c_clients').reduce((s, cl) => s + clientBal('c', cl.id), 0), recvT = Store.all('t_clients').reduce((s, cl) => s + clientBal('t', cl.id), 0);
+  const al = allAlerts();
+  return `<div class="ph1"><h2>لوحة المعلومات</h2></div>
+  <div class="card"><h4 style="margin:0 0 10px;color:var(--c)">🏗️ ${esc(Store.set.names.c)}</h4><div class="kpis">
+   <div class="kpi"><div class="l">مشاريع قيد التنفيذ</div><div class="v">${projAct}</div></div>
+   <div class="kpi"><div class="l">أعمال منفذة (مستخلصات ${y})</div><div class="v">${fmt(certsY)}</div></div>
+   <div class="kpi"><div class="l">مستحق على العملاء</div><div class="v">${fmt(recvC)}</div></div>
+   <div class="kpi"><div class="l">رصيد الصندوق</div><div class="v">${fmt(cb.endCash)}</div></div>
+   <div class="kpi"><div class="l">رصيد البنك</div><div class="v">${fmt(cb.endBank)}</div></div></div>
+   <button class="btn" onclick="go('c_certs');openForm('c_certs')">＋ مستخلص جديد</button> <button class="btn s" onclick="go('c_projects')">المشاريع</button> <button class="btn s" onclick="go('c_stock_out')">صرف مواد</button></div>
+  <div class="card"><h4 style="margin:0 0 10px;color:var(--t)">🚚 ${esc(Store.set.names.t)}</h4><div class="kpis">
+   <div class="kpi t"><div class="l">السيارات العاملة</div><div class="v">${Store.all('t_vehicles').filter(v => v.status === 'تعمل').length} / ${Store.all('t_vehicles').length}</div></div>
+   <div class="kpi t"><div class="l">السائقون</div><div class="v">${Store.all('t_drivers').filter(d => d.status === 'على رأس العمل').length}</div></div>
+   <div class="kpi t"><div class="l">رحلات هذا الشهر</div><div class="v">${tripsM.length}</div></div>
+   <div class="kpi t"><div class="l">إيراد الرحلات هذا الشهر</div><div class="v">${fmt(sum(tripsM, t => t.amount))}</div></div>
+   <div class="kpi t"><div class="l">مستحق على العملاء</div><div class="v">${fmt(recvT)}</div></div>
+   <div class="kpi t"><div class="l">الصندوق + البنك</div><div class="v">${fmt(tb.endCash + tb.endBank)}</div></div></div>
+   <button class="btn t" onclick="go('t_trips');openForm('t_trips')">＋ رحلة جديدة</button> <button class="btn s" onclick="go('t_vexp')">مصروفات السيارات</button></div>
+  <div class="card"><h4 style="margin:0 0 8px">🔔 التنبيهات (${al.length})</h4>${al.length ? al.slice(0, 12).map(a => `<div class="alert ${a.lvl}">${esc(a.msg)}</div>`).join('') + (al.length > 12 ? `<a class="lnk" onclick="go('alerts')">عرض الكل</a>` : '') : '<div style="color:var(--mut)">لا توجد تنبيهات</div>'}</div>`;
+}
+function allAlerts() {
+  const out = [], D = n(Store.set.alertDays);
+  const chk = (who, l, d) => { const x = daysTo(d); if (x === null) return; if (x < 0) out.push({lvl: 'r', x, msg: `${who}: ${l} منتهية منذ ${-x} يوم (${d})`}); else if (x <= D) out.push({lvl: 'y', x, msg: `${who}: ${l} تنتهي خلال ${x} يوم (${d})`}); };
+  Store.all('t_drivers').filter(d => d.status !== 'منتهية خدماته').forEach(d => { chk('السائق ' + d.name, 'الإقامة/الهوية', d.idexp); chk('السائق ' + d.name, 'رخصة القيادة', d.licexp); });
+  Store.all('t_vehicles').filter(v => v.status !== 'مباعة').forEach(v => { const w = 'السيارة ' + v.plate; chk(w, 'الاستمارة', v.regexp); chk(w, 'التأمين', v.insexp); chk(w, 'الفحص الدوري', v.fahexp); chk(w, 'بطاقة التشغيل', v.opexp); });
+  Store.all('c_items').forEach(it => { const s = itemStats(it.id); if (n(it.min) && s.bal <= n(it.min)) out.push({lvl: 'y', x: 0, msg: `الصنف ${it.name}: الرصيد ${s.bal} وصل حد إعادة الطلب (${it.min})`}); });
+  Store.all('c_projects').filter(p => p.status === 'قيد التنفيذ' && p.end).forEach(p => { const x = daysTo(p.end); if (x < 0) out.push({lvl: 'r', x, msg: `المشروع ${p.name}: تجاوز تاريخ التسليم المتوقع (${p.end})`}); });
+  return out.sort((a, b) => a.x - b.x);
+}
+function alertsPage() { const al = allAlerts(); return `<div class="ph1"><h2>التنبيهات</h2></div><div class="card">${al.length ? al.map(a => `<div class="alert ${a.lvl}">${esc(a.msg)}</div>`).join('') : 'لا توجد تنبيهات'}<p style="color:var(--mut);font-size:13px">يتم التنبيه قبل ${Store.set.alertDays} يوماً من انتهاء الوثائق (يمكن تغييرها من الإعدادات).</p></div>`; }
+
+/* ================== الحركات المالية ================== */
+function cashMoves(co) {
+  const m = [], add = (date, desc, method, inn, out) => { if (method === 'نقدي' || method === 'بنك') m.push({date, desc, acc: method, inn: r2(inn), out: r2(out)}); };
+  if (co === 'c') {
+    Store.all('c_advances').forEach(r => add(r.date, `دفعة مقدمة ${r.no} - ${refName('c_projects', r.project)}`, r.method, ENT.c_advances.calc(r).total, 0));
+    Store.all('c_receipts').forEach(r => add(r.date, `سند قبض ${r.no} - ${refName('c_clients', r.client)}`, r.method, r.amount, 0));
+    Store.all('c_sub_advances').forEach(r => add(r.date, `دفعة مقدمة لمقاول باطن ${r.no} - ${refName('c_subs', r.sub)}`, r.method, 0, r.amount));
+    Store.all('c_payments').forEach(r => add(r.date, `سند صرف ${r.no} - ${r.cat} ${r.payee || refName('c_subs', r.sub)}`, r.method, 0, r.amount));
+    Store.all('c_expenses').forEach(r => add(r.date, `مصروف مشروع ${r.no} - ${r.type} - ${refName('c_projects', r.project)}`, r.method, 0, ENT.c_expenses.calc(r).total));
+    Store.all('c_stock_in').forEach(r => add(r.date, `شراء مواد ${r.no} - ${refName('c_items', r.item)}`, r.method, 0, ENT.c_stock_in.calc(r).total));
+  } else {
+    Store.all('t_receipts').forEach(r => add(r.date, `سند قبض ${r.no} - ${refName('t_clients', r.client)}`, r.method, r.amount, 0));
+    Store.all('t_payments').forEach(r => add(r.date, `سند صرف ${r.no} - ${r.cat} ${r.payee || ''}`, r.method, 0, r.amount));
+    Store.all('t_vexp').forEach(r => add(r.date, `مصروف سيارة ${r.no} - ${r.type} - ${refName('t_vehicles', r.vehicle)}`, r.method, 0, ENT.t_vexp.calc(r).total));
+    Store.all('t_dmov').filter(r => DMOV_OUT.includes(r.type)).forEach(r => add(r.date, `${r.type} السائق ${refName('t_drivers', r.driver)}`, r.method, 0, r.amount));
+  }
+  return m.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+}
+function treasury(co, from, to, acc) {
+  const o = Store.set.open[co], mv = cashMoves(co).filter(x => !acc || x.acc === acc);
+  let cash = n(o.cash), bank = n(o.bank);
+  const before = mv.filter(x => from && x.date < from), inP = mv.filter(x => (!from || x.date >= from) && x.date <= to);
+  before.forEach(x => { if (x.acc === 'نقدي') cash += x.inn - x.out; else bank += x.inn - x.out; });
+  const openBal = acc === 'نقدي' ? cash : acc === 'بنك' ? bank : cash + bank;
+  let ec = cash, eb = bank; inP.forEach(x => { if (x.acc === 'نقدي') ec += x.inn - x.out; else eb += x.inn - x.out; });
+  return {openBal: r2(openBal), moves: inP, endCash: r2(ec), endBank: r2(eb)};
+}
+function clientLedger(co, id) {
+  const L = [];
+  if (co === 'c') {
+    Store.all('c_certs').filter(c => okCert(c) && (Store.get('c_projects', c.project) || {}).client === id).forEach(c => L.push({date: c.date, desc: `مستخلص ${c.no} - ${refName('c_projects', c.project)}`, dr: certCalc(c).total, cr: 0, ret: certCalc(c).retAmt}));
+    Store.all('c_advances').filter(a => (Store.get('c_projects', a.project) || {}).client === id).forEach(a => { const t = ENT.c_advances.calc(a).total; L.push({date: a.date, desc: `فاتورة دفعة مقدمة ${a.no}`, dr: t, cr: 0}); L.push({date: a.date, desc: `تحصيل دفعة مقدمة ${a.no}`, dr: 0, cr: t}); });
+    Store.all('c_receipts').filter(r => r.client === id).forEach(r => L.push({date: r.date, desc: `سند قبض ${r.no} ${r.desc || ''}`, dr: 0, cr: n(r.amount)}));
+  } else {
+    Store.all('t_trips').filter(t => okTrip(t) && t.client === id).forEach(t => L.push({date: t.date, desc: `رحلة ${t.no} ${t.from || ''} ← ${t.to || ''} (${refName('t_vehicles', t.vehicle)})`, dr: ENT.t_trips.calc(t).total, cr: 0}));
+    Store.all('t_receipts').filter(r => r.client === id).forEach(r => L.push({date: r.date, desc: `سند قبض ${r.no} ${r.desc || ''}`, dr: 0, cr: n(r.amount)}));
+  }
+  return L.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+}
+const clientBal = (co, id) => r2(clientLedger(co, id).reduce((s, x) => s + x.dr - x.cr, 0));
+
+/* ================== محدد الفترة ================== */
+function periodUI(id, def = 'year') {
+  const y = today().slice(0, 4), q = Math.floor((+today().slice(5, 7) - 1) / 3) + 1;
+  return `<select id="${id}_t" onchange="perSwitch('${id}')"><option value="all" ${def === 'all' ? 'selected' : ''}>كل الفترات</option><option value="month" ${def === 'month' ? 'selected' : ''}>شهري</option><option value="q" ${def === 'q' ? 'selected' : ''}>ربع سنوي</option><option value="year" ${def === 'year' ? 'selected' : ''}>سنوي</option><option value="custom">فترة مخصصة</option></select>
+  <span id="${id}_month" class="${def === 'month' ? '' : 'hide'}"><input type="month" id="${id}_m" value="${today().slice(0, 7)}"></span>
+  <span id="${id}_q" class="${def === 'q' ? '' : 'hide'}"><select id="${id}_qq">${[1, 2, 3, 4].map(i => `<option value="${i}" ${i === q ? 'selected' : ''}>الربع ${['الأول', 'الثاني', 'الثالث', 'الرابع'][i - 1]}</option>`).join('')}</select></span>
+  <span id="${id}_year" class="${def === 'year' || def === 'q' ? '' : 'hide'}"><input type="number" id="${id}_y" value="${y}" style="width:90px"></span>
+  <span id="${id}_custom" class="hide">من <input type="date" id="${id}_f" value="${y}-01-01"> إلى <input type="date" id="${id}_to" value="${today()}"></span>`;
+}
+function perSwitch(id) { const t = $('#' + id + '_t').value; $('#' + id + '_month').classList.toggle('hide', t !== 'month'); $('#' + id + '_q').classList.toggle('hide', t !== 'q'); $('#' + id + '_year').classList.toggle('hide', !(t === 'year' || t === 'q')); $('#' + id + '_custom').classList.toggle('hide', t !== 'custom'); }
+function perGet(id) {
+  const t = $('#' + id + '_t').value, y = $('#' + id + '_y').value;
+  if (t === 'all') return {from: '', to: '9999-12-31', label: 'كل الفترات'};
+  if (t === 'month') { const m = $('#' + id + '_m').value, [yy, mm] = m.split('-').map(Number); const last = new Date(yy, mm, 0).getDate(); return {from: m + '-01', to: m + '-' + String(last).padStart(2, '0'), label: 'شهر ' + m}; }
+  if (t === 'q') { const q = +$('#' + id + '_qq').value, sm = (q - 1) * 3 + 1, em = sm + 2, last = new Date(+y, em, 0).getDate(); return {from: `${y}-${String(sm).padStart(2, '0')}-01`, to: `${y}-${String(em).padStart(2, '0')}-${last}`, label: `الربع ${q} لسنة ${y}`}; }
+  if (t === 'year') return {from: y + '-01-01', to: y + '-12-31', label: 'سنة ' + y};
+  return {from: $('#' + id + '_f').value, to: $('#' + id + '_to').value, label: 'من ' + $('#' + id + '_f').value + ' إلى ' + $('#' + id + '_to').value};
+}
+const inP = (r, p) => (!p.from || (r.date || '') >= p.from) && (r.date || '') <= p.to;
+
+/* ================== التقارير ================== */
+const REPS = {
+  c: [
+    {id: 'proj', t: 'ربحية المشاريع', per: 'all', run: p => {
+      const rows = Store.all('c_projects').map(pr => {
+        const certs = Store.all('c_certs').filter(c => c.project === pr.id && okCert(c) && inP(c, p));
+        const rev = sum(certs, c => n(c.work) - n(c.ded)), ret = sum(certs, c => certCalc(c).retAmt);
+        const subs = sum(Store.all('c_sub_certs').filter(c => c.project === pr.id && okCert(c) && inP(c, p)), c => n(c.work) - n(c.ded));
+        const mat = sum(Store.all('c_stock_out').filter(c => c.project === pr.id && inP(c, p)), c => ENT.c_stock_out.calc(c).cost);
+        const exp = sum(Store.all('c_expenses').filter(c => c.project === pr.id && inP(c, p)), c => c.amount);
+        const cost = r2(subs + mat + exp), prof = r2(rev - cost);
+        return [pr.name, refName('c_clients', pr.client), n(pr.value), rev, subs, mat, exp, cost, prof, rev ? r2(prof / rev * 100) + '%' : '-', ret];
+      });
+      return {heads: ['المشروع', 'العميل', 'قيمة العقد', 'الإيراد (أعمال منفذة)', 'تكلفة مقاولي الباطن', 'تكلفة المواد', 'مصروفات مباشرة', 'إجمالي التكلفة', 'صافي الربح', 'هامش الربح', 'محتجزات لدى العملاء'], rows, foot: footSum(rows, [2, 3, 4, 5, 6, 7, 8, 10])};
+    }},
+    {id: 'cst', t: 'كشف حساب عميل', per: 'all', ref: 'c_clients', run: (p, id) => ledgerRep('c', id, p)},
+    {id: 'sst', t: 'كشف حساب مقاول باطن', per: 'all', ref: 'c_subs', run: (p, id) => {
+      const L = [];
+      Store.all('c_sub_certs').filter(c => c.sub === id && okCert(c)).forEach(c => L.push({date: c.date, desc: `مستخلص ${c.no} - ${refName('c_projects', c.project)}`, dr: 0, cr: certCalc(c, c.vatOn !== 'لا').total}));
+      Store.all('c_sub_advances').filter(a => a.sub === id).forEach(a => { L.push({date: a.date, desc: `دفعة مقدمة ${a.no} (استحقاق)`, dr: 0, cr: n(a.amount)}); L.push({date: a.date, desc: `صرف دفعة مقدمة ${a.no}`, dr: n(a.amount), cr: 0}); });
+      Store.all('c_payments').filter(x => x.sub === id).forEach(x => L.push({date: x.date, desc: `سند صرف ${x.no} ${x.desc || ''}`, dr: n(x.amount), cr: 0}));
+      L.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const r = runLedger(L, p, (b, x) => b + x.cr - x.dr);
+      const ret = sum(Store.all('c_sub_certs').filter(c => c.sub === id && okCert(c)), c => certCalc(c, c.vatOn !== 'لا').retAmt);
+      r.note = `الرصيد = المستحق لمقاول الباطن (منه محتجزات ${fmt(ret)} ريال لم تُصرف بعد)`; return r;
+    }},
+    {id: 'stock', t: 'أرصدة المخزن', per: 'none', run: () => { const rows = Store.all('c_items').map(it => { const s = itemStats(it.id); return [it.code || '', it.name, it.unit || '', String(s.qin), String(s.qout), String(s.bal), s.avg, s.val, n(it.min) && s.bal <= n(it.min) ? 'تحت حد الطلب' : '']; }); return {heads: ['الكود', 'الصنف', 'الوحدة', 'الوارد', 'المنصرف', 'الرصيد', 'متوسط التكلفة', 'القيمة', 'ملاحظة'], rows, foot: footSum(rows, [7])}; }},
+    {id: 'icard', t: 'كارت صنف (حركة صنف)', per: 'all', ref: 'c_items', run: (p, id) => {
+      const L = [...Store.all('c_stock_in').filter(x => x.item === id).map(x => ({date: x.date, d: `توريد ${x.no} ${x.supplier || ''}`, i: n(x.qty), o: 0})), ...Store.all('c_stock_out').filter(x => x.item === id).map(x => ({date: x.date, d: `صرف ${x.no} - ${refName('c_projects', x.project)}`, i: 0, o: n(x.qty)}))].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      let b = 0; const rows = []; L.forEach(x => { b = r2(b + x.i - x.o); if (inP(x, p)) rows.push([x.date, x.d, String(x.i || ''), String(x.o || ''), String(b)]); });
+      return {heads: ['التاريخ', 'البيان', 'وارد', 'منصرف', 'الرصيد'], rows};
+    }},
+    {id: 'cash', t: 'حركة الصندوق والبنك', per: 'month', acc: 1, run: (p, id, acc) => cashRep('c', p, acc)},
+    {id: 'pl', t: 'قائمة الدخل', per: 'year', run: p => {
+      const rev = sum(Store.all('c_certs').filter(c => okCert(c) && inP(c, p)), c => n(c.work) - n(c.ded));
+      const subs = sum(Store.all('c_sub_certs').filter(c => okCert(c) && inP(c, p)), c => n(c.work) - n(c.ded));
+      const mat = sum(Store.all('c_stock_out').filter(c => inP(c, p)), c => ENT.c_stock_out.calc(c).cost);
+      const exp = sum(Store.all('c_expenses').filter(c => inP(c, p)), c => c.amount);
+      const adm = Store.all('c_payments').filter(c => inP(c, p) && !SETTLE.includes(c.cat));
+      return plRep(rev, [['تكلفة مقاولي الباطن', subs], ['تكلفة المواد المصروفة للمشاريع', mat], ['مصروفات المشاريع المباشرة', exp]], adm);
+    }}
+  ],
+  t: [
+    {id: 'veh', t: 'ربحية السيارات', per: 'month', run: p => {
+      const rows = Store.all('t_vehicles').map(v => {
+        const tr = Store.all('t_trips').filter(t => t.vehicle === v.id && okTrip(t) && inP(t, p)), ex = Store.all('t_vexp').filter(e => e.vehicle === v.id && inP(e, p));
+        const rev = sum(tr, t => t.amount), fuel = sum(ex.filter(e => e.type === 'وقود'), e => e.amount), mnt = sum(ex.filter(e => ['صيانة', 'زيوت', 'إطارات', 'قطع غيار'].includes(e.type)), e => e.amount), oth = r2(sum(ex, e => e.amount) - fuel - mnt);
+        return [v.plate, v.type || '', refName('t_drivers', v.driver), String(tr.length), rev, fuel, mnt, oth, r2(rev - fuel - mnt - oth)];
+      });
+      return {heads: ['اللوحة', 'النوع', 'السائق', 'عدد الرحلات', 'الإيراد', 'الوقود', 'الصيانة والإطارات', 'مصروفات أخرى', 'صافي الربح'], rows, foot: footSum(rows, [4, 5, 6, 7, 8])};
+    }},
+    {id: 'tst', t: 'كشف حساب عميل', per: 'all', ref: 't_clients', run: (p, id) => ledgerRep('t', id, p)},
+    {id: 'drv', t: 'كشف حساب سائق', per: 'year', ref: 't_drivers', run: (p, id) => {
+      const mv = Store.all('t_dmov').filter(x => x.driver === id && inP(x, p)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const rows = mv.map(x => [x.date, x.type, x.month || '', n(x.amount), x.notes || '']);
+      const allAdv = Store.all('t_dmov').filter(x => x.driver === id);
+      const advLeftD = r2(sum(allAdv.filter(x => x.type === 'سلفة'), x => x.amount) - sum(allAdv.filter(x => x.type === 'استرداد سلفة'), x => x.amount));
+      const trips = Store.all('t_trips').filter(t => t.driver === id && okTrip(t) && inP(t, p));
+      return {heads: ['التاريخ', 'نوع الحركة', 'عن شهر', 'المبلغ', 'ملاحظات'], rows, note: `عدد الرحلات في الفترة: ${trips.length} — إيرادها: ${fmt(sum(trips, t => t.amount))} — السلف غير المستردة حتى الآن: ${fmt(advLeftD)} ريال — الرواتب المصروفة في الفترة: ${fmt(sum(mv.filter(x => x.type === 'راتب'), x => x.amount))}`};
+    }},
+    {id: 'trp', t: 'تقرير الرحلات التفصيلي', per: 'month', run: p => { const rows = Store.all('t_trips').filter(t => okTrip(t) && inP(t, p)).sort((a, b) => a.date.localeCompare(b.date)).map(t => { const c = ENT.t_trips.calc(t); return [String(t.no), t.date, refName('t_vehicles', t.vehicle), refName('t_drivers', t.driver), refName('t_clients', t.client), (t.from || '') + ' ← ' + (t.to || ''), n(t.amount), c.vat, c.total]; }); return {heads: ['الرقم', 'التاريخ', 'السيارة', 'السائق', 'العميل', 'المسار', 'الأجرة', 'الضريبة', 'الإجمالي'], rows, foot: footSum(rows, [6, 7, 8])}; }},
+    {id: 'cash', t: 'حركة الصندوق والبنك', per: 'month', acc: 1, run: (p, id, acc) => cashRep('t', p, acc)},
+    {id: 'pl', t: 'قائمة الدخل', per: 'year', run: p => {
+      const rev = sum(Store.all('t_trips').filter(t => okTrip(t) && inP(t, p)), t => t.amount);
+      const ve = Store.all('t_vexp').filter(e => inP(e, p)), dm = Store.all('t_dmov').filter(x => inP(x, p));
+      const drv = r2(sum(dm.filter(x => ['راتب', 'مكافأة', 'بدل رحلات'].includes(x.type)), x => x.amount) - sum(dm.filter(x => x.type === 'خصم'), x => x.amount));
+      const adm = Store.all('t_payments').filter(c => inP(c, p) && !SETTLE.includes(c.cat));
+      return plRep(rev, [['الوقود', sum(ve.filter(e => e.type === 'وقود'), e => e.amount)], ['الصيانة والزيوت والإطارات وقطع الغيار', sum(ve.filter(e => ['صيانة', 'زيوت', 'إطارات', 'قطع غيار'].includes(e.type)), e => e.amount)], ['مصروفات السيارات الأخرى', sum(ve.filter(e => !['وقود', 'صيانة', 'زيوت', 'إطارات', 'قطع غيار'].includes(e.type)), e => e.amount)], ['رواتب ومكافآت السائقين', drv]], adm);
+    }}
+  ]
+};
+function footSum(rows, idx) { if (!rows.length) return null; return rows[0].map((_, i) => i === 0 ? 'الإجمالي' : idx.includes(i) ? sum(rows, r => r[i]) : ''); }
+function runLedger(L, p, step) {
+  let b = 0; const rows = []; let opened = false;
+  L.forEach(x => { if (p.from && (x.date || '') < p.from) { b = step(b, x); return; } if (!opened) { opened = true; if (p.from) rows.push(['', 'رصيد سابق', 0, 0, r2(b)]); } if ((x.date || '') > p.to) return; b = step(b, x); rows.push([x.date, x.desc, x.dr, x.cr, r2(b)]); });
+  if (!opened && p.from) rows.push(['', 'رصيد سابق', 0, 0, r2(b)]);
+  return {heads: ['التاريخ', 'البيان', 'مدين', 'دائن', 'الرصيد'], rows, foot: ['', 'الإجمالي', sum(rows, r => r[2]), sum(rows, r => r[3]), r2(b)]};
+}
+function ledgerRep(co, id, p) {
+  const L = clientLedger(co, id), r = runLedger(L, p, (b, x) => b + x.dr - x.cr);
+  if (co === 'c') r.note = `الرصيد = المستحق على العميل (منه محتجزات ضمان أعمال: ${fmt(sum(L, x => x.ret || 0))} ريال)`;
+  return r;
+}
+function cashRep(co, p, acc) {
+  const t = treasury(co, p.from, p.to, acc); let b = t.openBal;
+  const rows = [['', 'الرصيد الافتتاحي', '', 0, 0, b], ...t.moves.map(x => { b = r2(b + x.inn - x.out); return [x.date, x.desc, x.acc, x.inn, x.out, b]; })];
+  return {heads: ['التاريخ', 'البيان', 'الحساب', 'وارد', 'منصرف', 'الرصيد'], rows, foot: ['', 'الإجمالي', '', sum(rows, r => r[3]), sum(rows, r => r[4]), b], note: acc ? '' : `رصيد الصندوق: ${fmt(t.endCash)} — رصيد البنك: ${fmt(t.endBank)}`};
+}
+function plRep(rev, costs, adm) {
+  const tc = sum(costs, c => c[1]), gross = r2(rev - tc);
+  const cats = {}; adm.forEach(x => cats[x.cat] = r2((cats[x.cat] || 0) + n(x.amount)));
+  const ta = sum(Object.values(cats), x => x), net = r2(gross - ta);
+  const rows = [['الإيرادات', rev], ...costs.map(c => ['  يخصم: ' + c[0], c[1]]), ['مجمل الربح', gross], ...Object.entries(cats).map(([k, v]) => ['  يخصم: ' + k, v]), ['صافي الربح / (الخسارة)', net]];
+  return {heads: ['البيان', 'المبلغ (ريال - قبل الضريبة)'], rows, note: `هامش صافي الربح: ${rev ? r2(net / rev * 100) : 0}%`};
+}
+
+let LASTREP = null;
+function reportsPage(co) {
+  return `<div class="ph1"><span class="badge ${co}">${co === 'c' ? 'المقاولات' : 'النقليات'}</span><h2>التقارير</h2></div><div class="rbtns">${REPS[co].map(r => `<button onclick="openRep('${co}','${r.id}')">📊 ${r.t}</button>`).join('')}</div><div id="repBox" style="margin-top:16px"></div>`;
+}
+function openRep(co, id) {
+  const R = REPS[co].find(x => x.id === id);
+  $('#repBox').innerHTML = `<div class="card"><h3 style="margin-top:0">${R.t}</h3><div class="flt">${R.ref ? `<select id="rp_ref"><option value="">— اختر ${ENT[R.ref].t} —</option>${Store.all(R.ref).map(o => `<option value="${o.id}">${esc(o[ENT[R.ref].lbl])}</option>`).join('')}</select>` : ''}
+  ${R.per !== 'none' ? periodUI('rp', R.per) : ''}${R.acc ? `<select id="rp_acc"><option value="">الصندوق والبنك</option><option>نقدي</option><option>بنك</option></select>` : ''}
+  <button class="btn" onclick="runRep('${co}','${id}')">عرض التقرير</button></div><div id="repOut"></div></div>`;
+  if (!R.ref) runRep(co, id);
+}
+function runRep(co, id) {
+  const R = REPS[co].find(x => x.id === id); const ref = R.ref ? $('#rp_ref').value : null;
+  if (R.ref && !ref) return toast('اختر ' + ENT[R.ref].t + ' أولاً');
+  const p = R.per !== 'none' ? perGet('rp') : {from: '', to: '9999-12-31', label: ''};
+  const out = R.run(p, ref, R.acc ? $('#rp_acc').value : '');
+  const title = R.t + (ref ? ' — ' + refName(R.ref, ref) : '') + (p.label ? ' — ' + p.label : '');
+  LASTREP = {co, title, ...out};
+  $('#repOut').innerHTML = `<div class="flt"><button class="btn s" onclick="exportXLSX(LASTREP.title,LASTREP.heads,LASTREP.foot?[...LASTREP.rows,LASTREP.foot]:LASTREP.rows)">⬇ تصدير Excel</button><button class="btn s" onclick="printRep()">🖨 طباعة / PDF</button><b>${esc(title)}</b></div>
+  ${out.note ? `<div class="note">${esc(out.note)}</div>` : ''}<div class="tw">${out.rows.length ? tableHTML(out.heads, out.rows, out.foot).replace('<table>', '<table class="tb">') : '<div class="empty">لا توجد بيانات</div>'}</div>`;
+}
+function printRep() { const L = LASTREP; printHTML(docHead(L.co, L.title) + (L.note ? `<div class="words">${esc(L.note)}</div>` : '') + tableHTML(L.heads, L.rows, L.foot)); }
+
+/* ================== إقرار ضريبة القيمة المضافة ================== */
+function vatPage() {
+  return `<div class="ph1"><span class="badge g">المؤسستان</span><h2>إقرار ضريبة القيمة المضافة (رقم ضريبي موحد ${esc(Store.set.vat || '— لم يُحدد —')})</h2></div>
+  <div class="card"><div class="flt">${periodUI('vp', 'q')}<button class="btn" onclick="runVat()">احسب الإقرار</button></div><div id="vatOut"></div></div>`;
+}
+function vatData(p) {
+  const S = [], P = [], add = (arr, co, src, base, vat) => arr.push({co, src, base: r2(base), vat: r2(vat)});
+  const g = (k, flt, base, vat) => { const a = Store.all(k).filter(r => inP(r, p) && flt(r)); return [sum(a, base), sum(a, vat)]; };
+  let x;
+  x = g('c_certs', okCert, c => certCalc(c).taxable, c => certCalc(c).vat); add(S, 'c', 'مستخلصات العملاء', ...x);
+  x = g('c_advances', () => true, a => a.amount, a => ENT.c_advances.calc(a).vat); add(S, 'c', 'فواتير الدفعات المقدمة', ...x);
+  x = g('t_trips', okTrip, t => t.amount, t => ENT.t_trips.calc(t).vat); add(S, 't', 'إيرادات الرحلات', ...x);
+  x = g('c_sub_certs', c => okCert(c) && c.vatOn !== 'لا', c => certCalc(c).taxable, c => certCalc(c, true).vat); add(P, 'c', 'مستخلصات مقاولي الباطن', ...x);
+  x = g('c_stock_in', r => r.vatOn !== 'لا', r => ENT.c_stock_in.calc(r).amt, r => ENT.c_stock_in.calc(r).vat); add(P, 'c', 'مشتريات المواد', ...x);
+  x = g('c_expenses', r => r.vatOn !== 'لا', r => r.amount, r => ENT.c_expenses.calc(r).vat); add(P, 'c', 'مصروفات المشاريع', ...x);
+  x = g('t_vexp', r => r.vatOn !== 'لا', r => r.amount, r => ENT.t_vexp.calc(r).vat); add(P, 't', 'مصروفات السيارات', ...x);
+  return {S, P};
+}
+function runVat() {
+  if (!$('#vp_t')) return;
+  const p = perGet('vp'), {S, P} = vatData(p), co = c => c === 'c' ? 'المقاولات' : 'النقليات';
+  const sv = sum(S, x => x.vat), pv = sum(P, x => x.vat), net = r2(sv - pv);
+  const rows = [...S.map(x => ['المبيعات (ضريبة المخرجات)', co(x.co), x.src, x.base, x.vat]), ['', '', 'إجمالي المبيعات', sum(S, x => x.base), sv],
+    ...P.map(x => ['المشتريات (ضريبة المدخلات)', co(x.co), x.src, x.base, x.vat]), ['', '', 'إجمالي المشتريات', sum(P, x => x.base), pv]];
+  LASTREP = {co: 'c', title: 'إقرار ضريبة القيمة المضافة — ' + p.label, heads: ['النوع', 'المؤسسة', 'المصدر', 'المبلغ الخاضع', 'الضريبة'], rows, foot: ['', '', net >= 0 ? 'صافي الضريبة المستحقة للسداد' : 'رصيد دائن (قابل للاسترداد)', '', Math.abs(net)], note: 'رقم ضريبي موحد للمؤسستين: ' + (Store.set.vat || '')};
+  $('#vatOut').innerHTML = `<div class="kpis"><div class="kpi g"><div class="l">ضريبة المبيعات</div><div class="v">${fmt(sv)}</div></div><div class="kpi g"><div class="l">ضريبة المشتريات</div><div class="v">${fmt(pv)}</div></div><div class="kpi ${net >= 0 ? 't' : 'g'}"><div class="l">${net >= 0 ? 'صافي المستحق للسداد' : 'رصيد دائن'}</div><div class="v">${fmt(Math.abs(net))}</div></div></div>
+  <div class="flt"><button class="btn s" onclick="exportXLSX(LASTREP.title,LASTREP.heads,[...LASTREP.rows,LASTREP.foot])">⬇ Excel</button><button class="btn s" onclick="printHTML(docHead('c',LASTREP.title).replace(esc(Store.set.names.c),esc(Store.set.names.c)+' و'+esc(Store.set.names.t))+tableHTML(LASTREP.heads,LASTREP.rows,LASTREP.foot))">🖨 طباعة / PDF</button> <b>${esc(p.label)}</b></div>
+  <div class="tw">${tableHTML(LASTREP.heads, rows, LASTREP.foot).replace('<table>', '<table class="tb">')}</div>`;
+}
+
+/* ================== الإعدادات ================== */
+function settingsPage() {
+  const s = Store.set, I = (id, v, t = 'text') => `<input id="${id}" type="${t}" value="${esc(v)}">`;
+  const coBox = co => `<div class="card set"><h4>${co === 'c' ? '🏗️ المقاولات' : '🚚 النقليات'}</h4><div class="fg">
+    <div class="wide"><label>اسم المؤسسة</label>${I('s_n_' + co, s.names[co])}</div><div><label>السجل التجاري</label>${I('s_cr_' + co, s.cr[co])}</div><div><label>الجوال / الهاتف</label>${I('s_ph_' + co, s.phone[co])}</div>
+    <div class="wide"><label>العنوان</label>${I('s_ad_' + co, s.addr[co])}</div><div><label>الرصيد الافتتاحي للصندوق</label>${I('s_oc_' + co, s.open[co].cash, 'number')}</div><div><label>الرصيد الافتتاحي للبنك</label>${I('s_ob_' + co, s.open[co].bank, 'number')}</div></div></div>`;
+  const cfg = Fb.cfg();
+  return `<div class="ph1"><h2>الإعدادات</h2><button class="btn g" onclick="saveSettings()">💾 حفظ الإعدادات</button></div>
+  <div class="card set"><h4>البيانات المشتركة</h4><div class="fg"><div><label>الرقم الضريبي الموحد للمؤسستين</label>${I('s_vat', s.vat)}</div><div><label>نسبة ضريبة القيمة المضافة %</label>${I('s_rate', s.vatRate, 'number')}</div><div><label>التنبيه قبل انتهاء الوثائق (يوم)</label>${I('s_ad', s.alertDays, 'number')}</div></div></div>
+  <div class="grid2">${coBox('c')}${coBox('t')}</div>
+  <div class="grid2">
+  <div class="card set"><h4>🔐 بيانات الدخول</h4>${Store.mode === 'fb' ? `<p>أنت في الوضع السحابي. اسم المستخدم هو البريد: <b>${esc(Fb.auth.currentUser && Fb.auth.currentUser.email)}</b></p><div class="fg"><div><label>كلمة المرور الجديدة</label><input id="np1" type="password"></div><div><label>تأكيد كلمة المرور</label><input id="np2" type="password"></div></div><br><button class="btn" onclick="changePass()">تغيير كلمة المرور</button>` :
+    `<div class="fg"><div><label>اسم المستخدم الجديد</label><input id="nu" value="${esc((JSON.parse(localStorage.getItem(APP + '_auth') || '{}').u) || 'admin')}"></div><div><label>كلمة المرور الجديدة</label><input id="np1" type="password"></div><div><label>تأكيد كلمة المرور</label><input id="np2" type="password"></div></div><br><button class="btn" onclick="changePass()">حفظ بيانات الدخول</button>`}</div>
+  <div class="card set"><h4>🗄️ النسخ الاحتياطي</h4><p style="font-size:13.5px;color:var(--mut)">احفظ نسخة من كل البيانات في ملف على جهازك، ويمكنك استرجاعها في أي وقت.</p>
+    <button class="btn" onclick="backup()">⬇ تنزيل نسخة احتياطية</button> <label class="btn s">⬆ استرجاع نسخة<input type="file" accept=".json" class="hide" onchange="restore(this.files[0])"></label>
+    <br><br><button class="btn r sm" onclick="wipe()">مسح كل البيانات</button></div></div>
+  <div class="card set"><h4>☁️ الربط السحابي (Firebase)</h4>
+  <div class="note">الوضع الحالي: <b>${Store.mode === 'fb' ? 'سحابي — البيانات محفوظة على الخادم ومشتركة بين كل الأجهزة' : 'محلي — البيانات محفوظة في هذا المتصفح فقط'}</b>.<br>للعمل من أكثر من جهاز بنفس البيانات: الصق هنا إعدادات مشروع Firebase ثم اضغط «تفعيل»، وسجّل الدخول بالبريد وكلمة المرور المعرّفة في Firebase. بعد التفعيل يمكنك رفع بياناتك الحالية إلى السحابة.</div>
+  <textarea id="fbcfg" rows="5" style="width:100%;direction:ltr;font-family:monospace" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'>${cfg ? esc(JSON.stringify(cfg, null, 1)) : ''}</textarea><br><br>
+  <button class="btn" onclick="setFb()">تفعيل الربط السحابي</button> ${!FIREBASE_CONFIG && cfg ? `<button class="btn s" onclick="localStorage.removeItem(APP+'_fbcfg');location.reload()">إلغاء الربط والعودة للمحلي</button>` : ''}
+  ${Store.mode === 'fb' && localStorage.getItem(APP + '_db') ? ` <button class="btn t" onclick="uploadLocal()">رفع البيانات المحلية إلى السحابة</button>` : ''}</div>`;
+}
+function saveSettings() {
+  const s = Store.set, v = id => $('#' + id).value;
+  s.vat = v('s_vat').trim(); s.vatRate = n(v('s_rate')); s.alertDays = n(v('s_ad'));
+  ['c', 't'].forEach(co => { s.names[co] = v('s_n_' + co); s.cr[co] = v('s_cr_' + co); s.phone[co] = v('s_ph_' + co); s.addr[co] = v('s_ad_' + co); s.open[co] = {cash: n(v('s_oc_' + co)), bank: n(v('s_ob_' + co))}; });
+  Store.saveSet(); buildNav(); render(); toast('تم حفظ الإعدادات');
+}
+async function changePass() {
+  const a = $('#np1').value, b = $('#np2').value;
+  if (a.length < 6) return toast('كلمة المرور يجب ألا تقل عن 6 خانات'); if (a !== b) return toast('كلمتا المرور غير متطابقتين');
+  if (Store.mode === 'fb') { try { await Fb.auth.currentUser.updatePassword(a); toast('تم تغيير كلمة المرور'); } catch (e) { toast('سجّل الخروج ثم الدخول مرة أخرى وأعد المحاولة'); } return; }
+  const u = $('#nu').value.trim() || 'admin'; localStorage.setItem(APP + '_auth', JSON.stringify({u, h: await sha(a)})); toast('تم حفظ بيانات الدخول الجديدة');
+}
+function backup() {
+  const blob = new Blob([JSON.stringify({app: APP, date: new Date().toISOString(), db: Store.db, set: Store.set})], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'نسخة-احتياطية-' + today() + '.json'; a.click();
+}
+function restore(file) {
+  if (!file) return; const rd = new FileReader();
+  rd.onload = async () => { try { const d = JSON.parse(rd.result); if (!d.db) throw 0; if (!confirm('سيتم استبدال البيانات الحالية بالنسخة المختارة. متابعة؟')) return;
+    Store.db = d.db; Store.set = merge(DEF_SET, d.set || {}); Store.persist(); if (Store.mode === 'fb') { await Fb.putAll(d.db); await Fb.putSet(Store.set); } buildNav(); render(); toast('تم استرجاع النسخة'); } catch (e) { alert('الملف غير صالح'); } };
+  rd.readAsText(file);
+}
+async function wipe() {
+  if (!confirm('سيتم مسح كل البيانات نهائياً! هل أنت متأكد؟') || prompt('اكتب كلمة: مسح') !== 'مسح') return;
+  if (Store.mode === 'fb') { for (const k in Store.db) for (const r of Store.db[k]) await Fb.del(r.id); }
+  Store.db = {}; Store.persist(); render(); toast('تم المسح');
+}
+function setFb() {
+  let c; try { const t = $('#fbcfg').value.trim(); const m = t.match(/\{[\s\S]*\}/); c = JSON.parse(m[0].replace(/(\w+)\s*:/g, '"$1":').replace(/""/g, '"').replace(/'/g, '"').replace(/,\s*}/g, '}')); if (!c.apiKey || !c.projectId) throw 0; }
+  catch (e) { return alert('الإعدادات غير صحيحة. انسخها من Firebase كما هي (تبدأ بـ { وتنتهي بـ })'); }
+  localStorage.setItem(APP + '_fbcfg', JSON.stringify(c)); alert('تم الحفظ. سيُعاد تحميل البرنامج، سجّل الدخول بالبريد وكلمة المرور المعرّفة في Firebase.'); logout();
+}
+async function uploadLocal() {
+  const d = JSON.parse(localStorage.getItem(APP + '_db') || '{}'); if (!d.db) return;
+  if (!confirm('رفع البيانات المحفوظة في هذا المتصفح إلى السحابة؟')) return;
+  await Fb.putAll(d.db); if (d.set) await Fb.putSet(merge(DEF_SET, d.set)); toast('تم رفع البيانات إلى السحابة');
+}
+
+/* ================== الدخول ================== */
+function showLogin(msg) {
+  $('#app').classList.add('hide'); $('#login').classList.remove('hide');
+  const cloud = !!Fb.cfg();
+  $('#lmode').textContent = cloud ? '☁️ الوضع السحابي — ادخل بالبريد الإلكتروني' : '';
+  $('#lu').placeholder = cloud ? 'البريد الإلكتروني' : 'اسم المستخدم';
+  $('#lerr').textContent = msg || '';
+}
+async function doLogin() {
+  const u = $('#lu').value.trim(), p = $('#lp').value; $('#lerr').textContent = '';
+  if (!u || !p) return $('#lerr').textContent = 'أدخل اسم المستخدم وكلمة المرور';
+  if (Fb.cfg()) {
+    $('#lbtn').disabled = true; $('#lbtn').textContent = 'جاري الدخول...';
+    try { if (!Fb.ready) await Fb.init(); await Fb.auth.signInWithEmailAndPassword(u, p); }
+    catch (e) { $('#lbtn').disabled = false; $('#lbtn').textContent = 'دخول'; return $('#lerr').textContent = 'بيانات الدخول غير صحيحة أو لا يوجد اتصال'; }
+    return;
+  }
+  const a = JSON.parse(localStorage.getItem(APP + '_auth') || 'null') || {u: 'admin', h: await sha('123456')};
+  if (u !== a.u || await sha(p) !== a.h) return $('#lerr').textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+  sessionStorage.setItem(APP + '_in', '1'); startApp();
+}
+function startApp() {
+  $('#login').classList.add('hide'); $('#app').classList.remove('hide'); buildNav(); render();
+}
+function logout() { sessionStorage.removeItem(APP + '_in'); if (Store.mode === 'fb' && Fb.auth) Fb.auth.signOut().then(() => location.reload()); else location.reload(); }
+
+async function boot() {
+  if (Fb.cfg()) {
+    Store.mode = 'fb'; showLogin('');
+    try { await Fb.init(); } catch (e) { return showLogin('تعذر الاتصال بالخادم السحابي، تحقق من الإنترنت'); }
+    Fb.auth.onAuthStateChanged(user => {
+      if (!user) return showLogin('');
+      $('#lbtn').textContent = 'جاري تحميل البيانات...';
+      Fb.listen(first => { if (first) startApp(); else if (!EDIT) { if (CUR === 'vat' || CUR.startsWith('rep_')) return; render(); } });
+    });
+    return;
+  }
+  Store.loadLocal();
+  if (sessionStorage.getItem(APP + '_in')) startApp(); else showLogin('');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && EDIT) closeModal(); });
+window.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
