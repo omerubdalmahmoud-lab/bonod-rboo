@@ -146,7 +146,8 @@ table.tb{width:100%;border-collapse:collapse;font-size:13.5px}
    لتفعيل الحفظ السحابي المشترك بين كل الأجهزة ضع هنا إعدادات مشروع Firebase
    مثال: const FIREBASE_CONFIG = {apiKey:"...",authDomain:"...",projectId:"...",appId:"..."};
    إذا تُركت null يعمل البرنامج بالحفظ داخل المتصفح (يمكن أيضاً لصق الإعدادات من شاشة الدخول). */
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {apiKey: "AIzaSyBRA8dWogn0ZCJ8vvKOMh5NOvgVMED5Uvo", authDomain: "bonod-rboo.firebaseapp.com", projectId: "bonod-rboo", storageBucket: "bonod-rboo.firebasestorage.app", messagingSenderId: "55927940612", appId: "1:55927940612:web:d3289b75282319a9217751"};
+const USER_DOMAIN = "@bonod-rboo.app";
 const APP = 'bonod_rboo_v1';
 
 /* ================== أدوات عامة ================== */
@@ -888,13 +889,13 @@ function settingsPage() {
   <div class="card set"><h4>البيانات المشتركة</h4><div class="fg"><div><label>الرقم الضريبي الموحد للمؤسستين</label>${I('s_vat', s.vat)}</div><div><label>نسبة ضريبة القيمة المضافة %</label>${I('s_rate', s.vatRate, 'number')}</div><div><label>التنبيه قبل انتهاء الوثائق (يوم)</label>${I('s_ad', s.alertDays, 'number')}</div></div></div>
   <div class="grid2">${coBox('c')}${coBox('t')}</div>
   <div class="grid2">
-  <div class="card set"><h4>🔐 بيانات الدخول</h4>${Store.mode === 'fb' ? `<p>أنت في الوضع السحابي. اسم المستخدم هو البريد: <b>${esc(Fb.auth.currentUser && Fb.auth.currentUser.email)}</b></p><div class="fg"><div><label>كلمة المرور الجديدة</label><input id="np1" type="password"></div><div><label>تأكيد كلمة المرور</label><input id="np2" type="password"></div></div><br><button class="btn" onclick="changePass()">تغيير كلمة المرور</button>` :
+  <div class="card set"><h4>🔐 بيانات الدخول</h4>${Store.mode === 'fb' ? `<p>أنت في الوضع السحابي. اسم المستخدم: <b>${esc(((Fb.auth.currentUser && Fb.auth.currentUser.email) || '').replace(USER_DOMAIN, ''))}</b></p><div class="fg"><div><label>كلمة المرور الجديدة</label><input id="np1" type="password"></div><div><label>تأكيد كلمة المرور</label><input id="np2" type="password"></div></div><br><button class="btn" onclick="changePass()">تغيير كلمة المرور</button>` :
     `<div class="fg"><div><label>اسم المستخدم الجديد</label><input id="nu" value="${esc((JSON.parse(localStorage.getItem(APP + '_auth') || '{}').u) || 'admin')}"></div><div><label>كلمة المرور الجديدة</label><input id="np1" type="password"></div><div><label>تأكيد كلمة المرور</label><input id="np2" type="password"></div></div><br><button class="btn" onclick="changePass()">حفظ بيانات الدخول</button>`}</div>
   <div class="card set"><h4>🗄️ النسخ الاحتياطي</h4><p style="font-size:13.5px;color:var(--mut)">احفظ نسخة من كل البيانات في ملف على جهازك، ويمكنك استرجاعها في أي وقت.</p>
     <button class="btn" onclick="backup()">⬇ تنزيل نسخة احتياطية</button> <label class="btn s">⬆ استرجاع نسخة<input type="file" accept=".json" class="hide" onchange="restore(this.files[0])"></label>
     <br><br><button class="btn r sm" onclick="wipe()">مسح كل البيانات</button></div></div>
   <div class="card set"><h4>☁️ الربط السحابي (Firebase)</h4>
-  <div class="note">الوضع الحالي: <b>${Store.mode === 'fb' ? 'سحابي — البيانات محفوظة على الخادم ومشتركة بين كل الأجهزة' : 'محلي — البيانات محفوظة في هذا المتصفح فقط'}</b>.<br>للعمل من أكثر من جهاز بنفس البيانات: الصق هنا إعدادات مشروع Firebase ثم اضغط «تفعيل»، وسجّل الدخول بالبريد وكلمة المرور المعرّفة في Firebase. بعد التفعيل يمكنك رفع بياناتك الحالية إلى السحابة.</div>
+  <div class="note">الوضع الحالي: <b>${Store.mode === 'fb' ? 'سحابي — البيانات محفوظة على الخادم ومشتركة بين كل الأجهزة' : 'محلي — البيانات محفوظة في هذا المتصفح فقط'}</b>.<br>للعمل من أكثر من جهاز بنفس البيانات: الصق هنا إعدادات مشروع Firebase ثم اضغط «تفعيل»، وسجّل الدخول باسم المستخدم وكلمة المرور المعرّفة في Firebase. بعد التفعيل يمكنك رفع بياناتك الحالية إلى السحابة.</div>
   <textarea id="fbcfg" rows="5" style="width:100%;direction:ltr;font-family:monospace" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'>${cfg ? esc(JSON.stringify(cfg, null, 1)) : ''}</textarea><br><br>
   <button class="btn" onclick="setFb()">تفعيل الربط السحابي</button> ${!FIREBASE_CONFIG && cfg ? `<button class="btn s" onclick="localStorage.removeItem(APP+'_fbcfg');location.reload()">إلغاء الربط والعودة للمحلي</button>` : ''}
   ${Store.mode === 'fb' && localStorage.getItem(APP + '_db') ? ` <button class="btn t" onclick="uploadLocal()">رفع البيانات المحلية إلى السحابة</button>` : ''}</div>`;
@@ -941,8 +942,8 @@ async function uploadLocal() {
 function showLogin(msg) {
   $('#app').classList.add('hide'); $('#login').classList.remove('hide');
   const cloud = !!Fb.cfg();
-  $('#lmode').textContent = cloud ? '☁️ الوضع السحابي — ادخل بالبريد الإلكتروني' : '';
-  $('#lu').placeholder = cloud ? 'البريد الإلكتروني' : 'اسم المستخدم';
+  $('#lmode').textContent = cloud ? '☁️ متصل بالسحابة' : '';
+  $('#lu').placeholder = 'اسم المستخدم';
   $('#lerr').textContent = msg || '';
 }
 async function doLogin() {
@@ -950,7 +951,7 @@ async function doLogin() {
   if (!u || !p) return $('#lerr').textContent = 'أدخل اسم المستخدم وكلمة المرور';
   if (Fb.cfg()) {
     $('#lbtn').disabled = true; $('#lbtn').textContent = 'جاري الدخول...';
-    try { if (!Fb.ready) await Fb.init(); await Fb.auth.signInWithEmailAndPassword(u, p); }
+    try { if (!Fb.ready) await Fb.init(); await Fb.auth.signInWithEmailAndPassword(u.includes('@') ? u : u.toLowerCase() + USER_DOMAIN, p); }
     catch (e) { $('#lbtn').disabled = false; $('#lbtn').textContent = 'دخول'; return $('#lerr').textContent = 'بيانات الدخول غير صحيحة أو لا يوجد اتصال'; }
     return;
   }
