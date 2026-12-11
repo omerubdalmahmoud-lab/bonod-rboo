@@ -26,6 +26,10 @@ button,input,select,textarea{font-family:inherit;font-size:14px}
 .lbox h1{font-size:21px;margin:6px 0 2px;color:#0f5c8c}
 .lbox h2{font-size:18px;margin:0 0 18px;color:#a0620c}
 .lbox .logo{font-size:44px}
+.logos{display:flex;gap:14px;justify-content:center;margin-bottom:10px}.logos img{width:46%;max-width:170px;height:auto}
+#side .brand{display:flex;gap:8px;justify-content:center;background:#fff;border-radius:12px;margin:10px;padding:10px 6px}#side .brand img{width:46%;height:auto}
+.hlogo{height:34px;vertical-align:middle;margin-left:6px}
+.pdoc .plogo{height:95px;width:auto}
 .lbox input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;margin:7px 0;font-size:15px}
 .lbox .btn{width:100%;padding:12px;font-size:16px;margin-top:10px}
 .lbox small{color:var(--mut);display:block;margin-top:12px}
@@ -134,9 +138,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:13.5px}
 <body>
 <div id="login" class="hide">
   <div class="lbox">
-    <div class="logo">🏗️🚚</div>
-    <h1>مؤسسة بنود التنمية للمقاولات</h1>
-    <h2>مؤسسة ربوع الجود للنقليات</h2>
+    <div class="logos"><img src="logo-c.png" alt="مؤسسة بنود التنمية للمقاولات"><img src="logo-t.png" alt="مؤسسة ربوع الجود للنقليات"></div>
     <div id="lmode" style="color:#0f5c8c;font-size:13px"></div>
     <form onsubmit="doLogin();return false">
       <input id="lu" placeholder="اسم المستخدم" autocomplete="username">
@@ -271,11 +273,11 @@ function exportXLSX(name, heads, rows) {
 }
 function printHTML(html) {
   const p = $('#printArea'); p.innerHTML = '<div class="pdoc">' + html + '</div>';
-  document.body.classList.add('printing'); setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 150);
+  document.body.classList.add('printing'); setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 400);
 }
 function docHead(co, title) {
   const s = Store.set;
-  return `<div class="ph"><div><h2>${esc(s.names[co])}</h2><div>الرقم الضريبي: ${esc(s.vat)}</div>${s.cr[co] ? `<div>السجل التجاري: ${esc(s.cr[co])}</div>` : ''}<div>${esc(s.addr[co])} ${s.phone[co] ? ' - جوال: ' + esc(s.phone[co]) : ''}</div></div><div class="pt">${title}</div></div>`;
+  return `<div class="ph"><div style="display:flex;gap:12px;align-items:center"><img class="plogo" src="logo-${co}.png"><div><h2>${esc(s.names[co])}</h2><div>الرقم الضريبي: ${esc(s.vat)}</div>${s.cr[co] ? `<div>السجل التجاري: ${esc(s.cr[co])}</div>` : ''}<div>${esc(s.addr[co])} ${s.phone[co] ? ' - جوال: ' + esc(s.phone[co]) : ''}</div></div></div><div class="pt">${title}</div></div>`;
 }
 const sigs = (...a) => `<div class="sig">${a.map(x => `<div>${x}</div>`).join('')}</div>`;
 
@@ -611,7 +613,7 @@ function printEinv(id) {
   const x = einvOf(id), S = x.seller, B = x.buyer, T = x.t;
   const addr = P => [P.bno && 'مبنى ' + P.bno, P.street, P.district, P.city, P.zip && 'ر.ب ' + P.zip].filter(Boolean).join('، ');
   const rows = T.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td class="n">${l.qty}</td><td class="n">${fmt(l.price)}</td><td class="n">${fmt(l.amt)}</td><td class="n">${l.vr}%</td></tr>`).join('');
-  printHTML(`<div class="ph"><div><h2>${esc(S.name)}</h2><div>الرقم الضريبي: ${esc(S.vatno)}</div>${S.crno ? `<div>السجل التجاري: ${esc(S.crno)}</div>` : ''}<div>${esc(addr(S))}</div></div><div style="text-align:center"><div class="pt">${einvTitle(x)}</div><div style="margin-top:6px">${qrImg(x.qr)}</div></div></div>
+  printHTML(`<div class="ph"><div style="display:flex;gap:12px;align-items:center"><img class="plogo" src="logo-${x.co}.png"><div><h2>${esc(S.name)}</h2><div>الرقم الضريبي: ${esc(S.vatno)}</div>${S.crno ? `<div>السجل التجاري: ${esc(S.crno)}</div>` : ''}<div>${esc(addr(S))}</div></div></div><div style="text-align:center"><div class="pt">${einvTitle(x)}</div><div style="margin-top:6px">${qrImg(x.qr)}</div></div></div>
   <table class="info"><tr><td><b>رقم الفاتورة:</b> ${esc(x.no)}</td><td><b>تاريخ ووقت الإصدار:</b> ${x.date} ${x.time}</td></tr><tr><td><b>العميل:</b> ${esc(B.name)}</td><td><b>الرقم الضريبي للعميل:</b> ${esc(B.vatno || '—')}</td></tr><tr><td><b>عنوان العميل:</b> ${esc(addr(B) || '—')}</td><td><b>السجل التجاري للعميل:</b> ${esc(B.crno || '—')}</td></tr>${x.ref ? `<tr><td><b>مرجع الفاتورة الأصلية:</b> ${esc(x.ref)}</td><td><b>سبب الإصدار:</b> ${esc(x.reason)}</td></tr>` : ''}</table>
   <table><tr><th>#</th><th>البيان</th><th>الكمية</th><th>سعر الوحدة</th><th>المبلغ قبل الضريبة</th><th>نسبة الضريبة</th></tr>${rows}</table>
   <table style="width:55%;margin-right:auto"><tr><td>الإجمالي قبل الخصم</td><td class="n">${fmt(T.lineExt)}</td></tr>${T.allow ? `<tr><td>خصم (${esc(x.allowReason || '')})</td><td class="n">${fmt(T.allow)}</td></tr>` : ''}<tr><td>الإجمالي الخاضع للضريبة</td><td class="n">${fmt(T.taxable)}</td></tr><tr><td>ضريبة القيمة المضافة</td><td class="n">${fmt(T.vat)}</td></tr><tr class="tot"><td>الإجمالي شامل الضريبة</td><td class="n">${fmt(T.total)} ريال</td></tr></table>
@@ -658,7 +660,7 @@ const NAV = [
 let CUR = 'home';
 function buildNav() {
   $('#nav').innerHTML = NAV.map(([co, t, items]) => `<div class="grp ${co}">${t}</div>` + items.map(([k, l]) => `<a data-p="${k}" onclick="go('${k}')">${l}</a>`).join('')).join('');
-  $('#brand').innerHTML = esc(Store.set.names.c) + '<br>' + esc(Store.set.names.t);
+  $('#brand').innerHTML = `<img src="logo-c.png" title="${esc(Store.set.names.c)}"><img src="logo-t.png" title="${esc(Store.set.names.t)}">`;
 }
 function go(p) { CUR = p; render(); $('#side').classList.remove('open'); window.scrollTo(0, 0); }
 function render() {
@@ -821,14 +823,14 @@ function homePage() {
   const recvC = Store.all('c_clients').reduce((s, cl) => s + clientBal('c', cl.id), 0), recvT = Store.all('t_clients').reduce((s, cl) => s + clientBal('t', cl.id), 0);
   const al = allAlerts();
   return `<div class="ph1"><h2>لوحة المعلومات</h2></div>
-  <div class="card"><h4 style="margin:0 0 10px;color:var(--c)">🏗️ ${esc(Store.set.names.c)}</h4><div class="kpis">
+  <div class="card"><h4 style="margin:0 0 10px;color:var(--c)"><img class="hlogo" src="logo-c.png">${esc(Store.set.names.c)}</h4><div class="kpis">
    <div class="kpi"><div class="l">مشاريع قيد التنفيذ</div><div class="v">${projAct}</div></div>
    <div class="kpi"><div class="l">أعمال منفذة (مستخلصات ${y})</div><div class="v">${fmt(certsY)}</div></div>
    <div class="kpi"><div class="l">مستحق على العملاء</div><div class="v">${fmt(recvC)}</div></div>
    <div class="kpi"><div class="l">رصيد الصندوق</div><div class="v">${fmt(cb.endCash)}</div></div>
    <div class="kpi"><div class="l">رصيد البنك</div><div class="v">${fmt(cb.endBank)}</div></div></div>
    <button class="btn" onclick="go('c_certs');openForm('c_certs')">＋ مستخلص جديد</button> <button class="btn s" onclick="go('c_projects')">المشاريع</button> <button class="btn s" onclick="go('c_stock_out')">صرف مواد</button></div>
-  <div class="card"><h4 style="margin:0 0 10px;color:var(--t)">🚚 ${esc(Store.set.names.t)}</h4><div class="kpis">
+  <div class="card"><h4 style="margin:0 0 10px;color:var(--t)"><img class="hlogo" src="logo-t.png">${esc(Store.set.names.t)}</h4><div class="kpis">
    <div class="kpi t"><div class="l">السيارات العاملة</div><div class="v">${Store.all('t_vehicles').filter(v => v.status === 'تعمل').length} / ${Store.all('t_vehicles').length}</div></div>
    <div class="kpi t"><div class="l">السائقون</div><div class="v">${Store.all('t_drivers').filter(d => d.status === 'على رأس العمل').length}</div></div>
    <div class="kpi t"><div class="l">رحلات هذا الشهر</div><div class="v">${tripsM.length}</div></div>
