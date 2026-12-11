@@ -26,7 +26,16 @@ button,input,select,textarea{font-family:inherit;font-size:14px}
 .lbox h1{font-size:21px;margin:6px 0 2px;color:#0f5c8c}
 .lbox h2{font-size:18px;margin:0 0 18px;color:#a0620c}
 .lbox .logo{font-size:44px}
-.logos{display:flex;gap:14px;justify-content:center;margin-bottom:10px}.logos img{width:46%;max-width:170px;height:auto}
+.logos{display:flex;gap:14px;justify-content:center;margin-bottom:10px}.logos img{width:100%;height:auto;display:block}
+.lttl{font-weight:800;font-size:17px;color:#1d2733;margin-bottom:12px}
+.pk{flex:1;max-width:175px;border:3px solid #e2e6ec;border-radius:16px;background:#fff;padding:8px;cursor:pointer;transition:.2s}
+.pk:hover{border-color:#9cc3de;transform:translateY(-2px)}
+.pk.on{border-color:#1e8449;box-shadow:0 0 0 4px rgba(30,132,73,.18)}
+.pk.dim{opacity:.45}
+.lsel{font-weight:700;color:#1e8449;min-height:22px;margin-bottom:4px}
+body.co-t{--c:#a0620c}
+body.co-t #side a.on{border-right-color:#6fb7e6}
+#side .brand.one img{width:70%}
 #side .brand{display:flex;gap:8px;justify-content:center;background:#fff;border-radius:12px;margin:10px;padding:10px 6px}#side .brand img{width:46%;height:auto}
 .hlogo{height:34px;vertical-align:middle;margin-left:6px}
 .pdoc .plogo{height:95px;width:auto}
@@ -138,9 +147,11 @@ table.tb{width:100%;border-collapse:collapse;font-size:13.5px}
 <body>
 <div id="login" class="hide">
   <div class="lbox">
-    <div class="logos"><img src="logo-c.png" alt="مؤسسة بنود التنمية للمقاولات"><img src="logo-t.png" alt="مؤسسة ربوع الجود للنقليات"></div>
+    <div class="lttl">اختر المؤسسة للدخول</div>
+    <div class="logos pick"><button type="button" class="pk" data-co="c" onclick="pickCo('c')"><img src="logo-c.png" alt="مؤسسة بنود التنمية للمقاولات"></button><button type="button" class="pk" data-co="t" onclick="pickCo('t')"><img src="logo-t.png" alt="مؤسسة ربوع الجود للنقليات"></button></div>
+    <div id="lsel" class="lsel"></div>
     <div id="lmode" style="color:#0f5c8c;font-size:13px"></div>
-    <form onsubmit="doLogin();return false">
+    <form id="lform" class="hide" onsubmit="doLogin();return false">
       <input id="lu" placeholder="اسم المستخدم" autocomplete="username">
       <input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password">
       <div class="err" id="lerr"></div>
@@ -152,7 +163,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:13.5px}
 <div id="app" class="hide">
   <aside id="side"><div class="brand" id="brand"></div><nav id="nav"></nav></aside>
   <div id="mainw">
-    <div id="top"><button id="burger" onclick="$('#side').classList.toggle('open')">☰</button><div class="tt" id="titleTop"></div><span class="vat" id="vatTop"></span><span class="vat" id="modeTop"></span><button class="btn s sm" onclick="logout()">خروج</button></div>
+    <div id="top"><button id="burger" onclick="$('#side').classList.toggle('open')">☰</button><div class="tt" id="titleTop"></div><span class="vat" id="vatTop"></span><span class="vat" id="modeTop"></span><button class="btn t sm" onclick="switchCo()">🔄 تبديل المؤسسة</button><button class="btn s sm" onclick="logout()">خروج</button></div>
     <main id="main"></main>
   </div>
 </div>
@@ -625,16 +636,16 @@ function dlXML(id) { const x = einvOf(id), a = document.createElement('a'); a.hr
 /* ================== شاشة سجل الفواتير الإلكترونية ================== */
 const ELS = {co: '', q: '', from: '', to: ''};
 function einvRows() {
-  return Store.all('einv').filter(x => (!ELS.co || x.co === ELS.co) && (!ELS.from || x.date >= ELS.from) && (!ELS.to || x.date <= ELS.to) && (!ELS.q || (x.no + ' ' + x.buyer.name + ' ' + (x.ref || '')).includes(ELS.q))).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  return Store.all('einv').filter(x => x.co === coNow() && (!ELS.from || x.date >= ELS.from) && (!ELS.to || x.date <= ELS.to) && (!ELS.q || (x.no + ' ' + x.buyer.name + ' ' + (x.ref || '')).includes(ELS.q))).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
 }
 function einvPage() {
   const all = Store.all('einv'), sl = co => all.filter(x => x.co === co);
   const s = Store.set, a = s.addr2 || {}, ready = co => vatOk(s.vat) && a[co] && a[co].city && a[co].street && a[co].bno && a[co].zip && a[co].district;
-  return `<div class="ph1"><span class="badge g">المؤسستان</span><h2>الفواتير الإلكترونية</h2><button class="btn s" onclick="exportEinv()">⬇ Excel</button>${closeBtn()}</div>
+  return `<div class="ph1"><span class="badge ${coNow()}">${esc(Store.set.names[coNow()])}</span><h2>الفواتير الإلكترونية</h2><button class="btn s" onclick="exportEinv()">⬇ Excel</button>${closeBtn()}</div>
   <div class="kpis"><div class="kpi"><div class="l">فواتير المقاولات</div><div class="v">${sl('c').length}</div></div><div class="kpi t"><div class="l">فواتير النقليات</div><div class="v">${sl('t').length}</div></div>
   <div class="kpi g"><div class="l">جاهزية بيانات المقاولات</div><div class="v" style="font-size:16px">${ready('c') ? '✅ مكتملة' : '⚠️ ناقصة'}</div></div><div class="kpi g"><div class="l">جاهزية بيانات النقليات</div><div class="v" style="font-size:16px">${ready('t') ? '✅ مكتملة' : '⚠️ ناقصة'}</div></div></div>
   <div class="note">• تصدر الفاتورة الإلكترونية من زر <b>«🧾 فاتورة»</b> في شاشات: مستخلصات العملاء، الدفعات المقدمة، الرحلات، الفواتير المجمعة.<br>• كل فاتورة تُقفل بعد إصدارها، ولها رقم تسلسلي ورمز UUID وعدّاد وبصمة مرتبطة بالفاتورة السابقة، وملف XML بالصيغة المعتمدة (UBL 2.1)، ورمز QR.<br>• العميل الذي له رقم ضريبي تصدر له <b>فاتورة ضريبية</b>، ومن ليس له رقم ضريبي تصدر له <b>فاتورة ضريبية مبسطة</b>.<br>• للتصحيح أو الإلغاء أصدر <b>إشعاراً دائناً</b>، وللزيادة <b>إشعاراً مدينياً</b>، من الأزرار بجانب كل فاتورة.${ready('c') && ready('t') ? '' : '<br>• <b style="color:#c0392b">أكمل الرقم الضريبي والعنوان الوطني للمؤسستين من الإعدادات قبل إصدار أول فاتورة.</b>'}</div>
-  <div class="flt"><select onchange="ELS.co=this.value;$('#elt').innerHTML=einvTable()"><option value="">المؤسستان</option><option value="c" ${ELS.co === 'c' ? 'selected' : ''}>المقاولات</option><option value="t" ${ELS.co === 't' ? 'selected' : ''}>النقليات</option></select>
+  <div class="flt">
   <input placeholder="🔍 رقم الفاتورة أو العميل" value="${esc(ELS.q)}" oninput="ELS.q=this.value;$('#elt').innerHTML=einvTable()">
   من <input type="date" value="${ELS.from}" onchange="ELS.from=this.value;$('#elt').innerHTML=einvTable()"> إلى <input type="date" value="${ELS.to}" onchange="ELS.to=this.value;$('#elt').innerHTML=einvTable()"></div>
   <div id="elt">${einvTable()}</div>`;
@@ -651,6 +662,7 @@ function exportEinv() { exportXLSX('سجل الفواتير الإلكتروني
 const notesOf = (co, p) => Store.all('einv').filter(x => x.co === co && x.kind !== 'inv' && inP(x, p));
 
 /* ================== القائمة الجانبية ================== */
+const coNow = () => sessionStorage.getItem(APP + '_co') || 'c';
 const NAV = [
   ['g', 'عام', [['home', '🏠 الرئيسية']]],
   ['c', 'بنود التنمية للمقاولات', [['c_projects', '🏗️ المشاريع'], ['c_clients', '👥 العملاء'], ['c_advances', '💰 الدفعات المقدمة'], ['c_certs', '📄 مستخلصات العملاء'], ['c_subs', '👷 مقاولو الباطن'], ['c_subcon', '📝 عقود الباطن'], ['c_sub_advances', '💸 دفعات مقدمة للباطن'], ['c_sub_certs', '📑 مستخلصات الباطن'], ['c_items', '📦 أصناف المخزن'], ['c_stock_in', '⬇️ توريد للمخزن'], ['c_stock_out', '⬆️ صرف للمشاريع'], ['c_expenses', '🧾 مصروفات المشاريع'], ['c_receipts', '📥 سندات القبض'], ['c_payments', '📤 سندات الصرف'], ['rep_c', '📊 تقارير المقاولات']]],
@@ -659,13 +671,15 @@ const NAV = [
 ];
 let CUR = 'home';
 function buildNav() {
-  $('#nav').innerHTML = NAV.map(([co, t, items]) => `<div class="grp ${co}">${t}</div>` + items.map(([k, l]) => `<a data-p="${k}" onclick="go('${k}')">${l}</a>`).join('')).join('');
-  $('#brand').innerHTML = `<img src="logo-c.png" title="${esc(Store.set.names.c)}"><img src="logo-t.png" title="${esc(Store.set.names.t)}">`;
+  const C = coNow(); document.body.classList.toggle('co-t', C === 't');
+  $('#nav').innerHTML = NAV.filter(([co]) => co === 'g' || co === C).map(([co, t, items]) => `<div class="grp ${co}">${t}</div>` + items.map(([k, l]) => `<a data-p="${k}" onclick="go('${k}')">${l}</a>`).join('')).join('');
+  $('#brand').classList.add('one'); $('#brand').innerHTML = `<img src="logo-${C}.png" title="${esc(Store.set.names[C])}">`;
 }
-function go(p) { CUR = p; render(); $('#side').classList.remove('open'); window.scrollTo(0, 0); }
+function pageCo(p) { if (ENT[p]) return ENT[p].co; if (p === 'rep_c') return 'c'; if (p === 'rep_t') return 't'; return 'g'; }
+function go(p) { if (pageCo(p) !== 'g' && pageCo(p) !== coNow()) p = 'home'; CUR = p; render(); $('#side').classList.remove('open'); window.scrollTo(0, 0); }
 function render() {
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.p === CUR));
-  $('#vatTop').textContent = Store.set.vat ? 'الرقم الضريبي: ' + Store.set.vat : '';
+  $('#vatTop').textContent = Store.set.names[coNow()] + (Store.set.vat ? ' — الرقم الضريبي: ' + Store.set.vat : '');
   $('#modeTop').textContent = Store.mode === 'fb' ? '☁️ سحابي' : '💾 محلي';
   const m = $('#main');
   if (ENT[CUR]) m.innerHTML = listPage(CUR);
@@ -823,30 +837,30 @@ function homePage() {
   const recvC = Store.all('c_clients').reduce((s, cl) => s + clientBal('c', cl.id), 0), recvT = Store.all('t_clients').reduce((s, cl) => s + clientBal('t', cl.id), 0);
   const al = allAlerts();
   return `<div class="ph1"><h2>لوحة المعلومات</h2></div>
-  <div class="card"><h4 style="margin:0 0 10px;color:var(--c)"><img class="hlogo" src="logo-c.png">${esc(Store.set.names.c)}</h4><div class="kpis">
+  ${coNow() === 'c' ? `<div class="card"><h4 style="margin:0 0 10px;color:var(--c)"><img class="hlogo" src="logo-c.png">${esc(Store.set.names.c)}</h4><div class="kpis">
    <div class="kpi"><div class="l">مشاريع قيد التنفيذ</div><div class="v">${projAct}</div></div>
    <div class="kpi"><div class="l">أعمال منفذة (مستخلصات ${y})</div><div class="v">${fmt(certsY)}</div></div>
    <div class="kpi"><div class="l">مستحق على العملاء</div><div class="v">${fmt(recvC)}</div></div>
    <div class="kpi"><div class="l">رصيد الصندوق</div><div class="v">${fmt(cb.endCash)}</div></div>
    <div class="kpi"><div class="l">رصيد البنك</div><div class="v">${fmt(cb.endBank)}</div></div></div>
-   <button class="btn" onclick="go('c_certs');openForm('c_certs')">＋ مستخلص جديد</button> <button class="btn s" onclick="go('c_projects')">المشاريع</button> <button class="btn s" onclick="go('c_stock_out')">صرف مواد</button></div>
-  <div class="card"><h4 style="margin:0 0 10px;color:var(--t)"><img class="hlogo" src="logo-t.png">${esc(Store.set.names.t)}</h4><div class="kpis">
+   <button class="btn" onclick="go('c_certs');openForm('c_certs')">＋ مستخلص جديد</button> <button class="btn s" onclick="go('c_projects')">المشاريع</button> <button class="btn s" onclick="go('c_stock_out')">صرف مواد</button></div>` : `<div class="card"><h4 style="margin:0 0 10px;color:var(--t)"><img class="hlogo" src="logo-t.png">${esc(Store.set.names.t)}</h4><div class="kpis">
    <div class="kpi t"><div class="l">السيارات العاملة</div><div class="v">${Store.all('t_vehicles').filter(v => v.status === 'تعمل').length} / ${Store.all('t_vehicles').length}</div></div>
    <div class="kpi t"><div class="l">السائقون</div><div class="v">${Store.all('t_drivers').filter(d => d.status === 'على رأس العمل').length}</div></div>
    <div class="kpi t"><div class="l">رحلات هذا الشهر</div><div class="v">${tripsM.length}</div></div>
    <div class="kpi t"><div class="l">إيراد الرحلات هذا الشهر</div><div class="v">${fmt(sum(tripsM, t => t.amount))}</div></div>
    <div class="kpi t"><div class="l">مستحق على العملاء</div><div class="v">${fmt(recvT)}</div></div>
    <div class="kpi t"><div class="l">الصندوق + البنك</div><div class="v">${fmt(tb.endCash + tb.endBank)}</div></div></div>
-   <button class="btn t" onclick="go('t_trips');openForm('t_trips')">＋ رحلة جديدة</button> <button class="btn s" onclick="go('t_vexp')">مصروفات السيارات</button></div>
+   <button class="btn t" onclick="go('t_trips');openForm('t_trips')">＋ رحلة جديدة</button> <button class="btn s" onclick="go('t_vexp')">مصروفات السيارات</button></div>`}
   <div class="card"><h4 style="margin:0 0 8px">🔔 التنبيهات (${al.length})</h4>${al.length ? al.slice(0, 12).map(a => `<div class="alert ${a.lvl}">${esc(a.msg)}</div>`).join('') + (al.length > 12 ? `<a class="lnk" onclick="go('alerts')">عرض الكل</a>` : '') : '<div style="color:var(--mut)">لا توجد تنبيهات</div>'}</div>`;
 }
 function allAlerts() {
   const out = [], D = n(Store.set.alertDays);
   const chk = (who, l, d) => { const x = daysTo(d); if (x === null) return; if (x < 0) out.push({lvl: 'r', x, msg: `${who}: ${l} منتهية منذ ${-x} يوم (${d})`}); else if (x <= D) out.push({lvl: 'y', x, msg: `${who}: ${l} تنتهي خلال ${x} يوم (${d})`}); };
-  Store.all('t_drivers').filter(d => d.status !== 'منتهية خدماته').forEach(d => { chk('السائق ' + d.name, 'الإقامة/الهوية', d.idexp); chk('السائق ' + d.name, 'رخصة القيادة', d.licexp); });
-  Store.all('t_vehicles').filter(v => v.status !== 'مباعة').forEach(v => { const w = 'السيارة ' + v.plate; chk(w, 'الاستمارة', v.regexp); chk(w, 'التأمين', v.insexp); chk(w, 'الفحص الدوري', v.fahexp); chk(w, 'بطاقة التشغيل', v.opexp); });
-  Store.all('c_items').forEach(it => { const s = itemStats(it.id); if (n(it.min) && s.bal <= n(it.min)) out.push({lvl: 'y', x: 0, msg: `الصنف ${it.name}: الرصيد ${s.bal} وصل حد إعادة الطلب (${it.min})`}); });
-  Store.all('c_projects').filter(p => p.status === 'قيد التنفيذ' && p.end).forEach(p => { const x = daysTo(p.end); if (x < 0) out.push({lvl: 'r', x, msg: `المشروع ${p.name}: تجاوز تاريخ التسليم المتوقع (${p.end})`}); });
+  const C = coNow();
+  if (C === 't') Store.all('t_drivers').filter(d => d.status !== 'منتهية خدماته').forEach(d => { chk('السائق ' + d.name, 'الإقامة/الهوية', d.idexp); chk('السائق ' + d.name, 'رخصة القيادة', d.licexp); });
+  if (C === 't') Store.all('t_vehicles').filter(v => v.status !== 'مباعة').forEach(v => { const w = 'السيارة ' + v.plate; chk(w, 'الاستمارة', v.regexp); chk(w, 'التأمين', v.insexp); chk(w, 'الفحص الدوري', v.fahexp); chk(w, 'بطاقة التشغيل', v.opexp); });
+  if (C === 'c') Store.all('c_items').forEach(it => { const s = itemStats(it.id); if (n(it.min) && s.bal <= n(it.min)) out.push({lvl: 'y', x: 0, msg: `الصنف ${it.name}: الرصيد ${s.bal} وصل حد إعادة الطلب (${it.min})`}); });
+  if (C === 'c') Store.all('c_projects').filter(p => p.status === 'قيد التنفيذ' && p.end).forEach(p => { const x = daysTo(p.end); if (x < 0) out.push({lvl: 'r', x, msg: `المشروع ${p.name}: تجاوز تاريخ التسليم المتوقع (${p.end})`}); });
   return out.sort((a, b) => a.x - b.x);
 }
 function alertsPage() { const al = allAlerts(); return `<div class="ph1"><h2>التنبيهات</h2>${closeBtn()}</div><div class="card">${al.length ? al.map(a => `<div class="alert ${a.lvl}">${esc(a.msg)}</div>`).join('') : 'لا توجد تنبيهات'}<p style="color:var(--mut);font-size:13px">يتم التنبيه قبل ${Store.set.alertDays} يوماً من انتهاء الوثائق (يمكن تغييرها من الإعدادات).</p></div>`; }
@@ -1132,8 +1146,15 @@ async function uploadLocal() {
 }
 
 /* ================== الدخول ================== */
+let PICK = null;
+function pickCo(co) {
+  PICK = co; document.querySelectorAll('.pk').forEach(b => { b.classList.toggle('on', b.dataset.co === co); b.classList.toggle('dim', b.dataset.co !== co); });
+  $('#lsel').textContent = '✔ ' + (Store.set.names[co] || (co === 'c' ? 'مؤسسة بنود التنمية للمقاولات' : 'مؤسسة ربوع الجود للنقليات'));
+  $('#lform').classList.remove('hide'); $('#lerr').textContent = ''; setTimeout(() => ($('#lu').value ? $('#lp') : $('#lu')).focus(), 50);
+}
 function showLogin(msg) {
   $('#app').classList.add('hide'); $('#login').classList.remove('hide');
+  const pre = sessionStorage.getItem(APP + '_pre'); if (pre && !PICK) { sessionStorage.removeItem(APP + '_pre'); pickCo(pre); }
   const cloud = !!Fb.cfg();
   $('#lmode').textContent = cloud ? '☁️ متصل بالسحابة' : '';
   $('#lu').placeholder = 'اسم المستخدم';
@@ -1141,6 +1162,8 @@ function showLogin(msg) {
 }
 async function doLogin() {
   const u = $('#lu').value.trim(), p = $('#lp').value; $('#lerr').textContent = '';
+  if (!PICK) return $('#lerr').textContent = 'اختر المؤسسة أولاً';
+  sessionStorage.setItem(APP + '_co', PICK);
   if (!u || !p) return $('#lerr').textContent = 'أدخل اسم المستخدم وكلمة المرور';
   if (Fb.cfg()) {
     $('#lbtn').disabled = true; $('#lbtn').textContent = 'جاري الدخول...';
@@ -1155,7 +1178,8 @@ async function doLogin() {
 function startApp() {
   $('#login').classList.add('hide'); $('#app').classList.remove('hide'); buildNav(); render();
 }
-function logout() { sessionStorage.removeItem(APP + '_in'); if (Store.mode === 'fb' && Fb.auth) Fb.auth.signOut().then(() => location.reload()); else location.reload(); }
+function switchCo() { if (EDIT && EDIT.edit && !confirm('توجد تعديلات لم تُحفظ. متابعة؟')) return; sessionStorage.setItem(APP + '_pre', coNow() === 'c' ? 't' : 'c'); logout(); }
+function logout() { sessionStorage.removeItem(APP + '_in'); sessionStorage.removeItem(APP + '_co'); if (Store.mode === 'fb' && Fb.auth) Fb.auth.signOut().then(() => location.reload()); else location.reload(); }
 
 async function boot() {
   if (Fb.cfg()) {
@@ -1163,13 +1187,14 @@ async function boot() {
     try { await Fb.init(); } catch (e) { return showLogin('تعذر الاتصال بالخادم السحابي، تحقق من الإنترنت'); }
     Fb.auth.onAuthStateChanged(user => {
       if (!user) return showLogin('');
+      if (!sessionStorage.getItem(APP + '_co')) { Fb.auth.signOut(); return; }
       $('#lbtn').textContent = 'جاري تحميل البيانات...';
       Fb.listen(first => { if (first) startApp(); else if (!EDIT) { if (CUR === 'vat' || CUR.startsWith('rep_')) return; render(); } });
     });
     return;
   }
   Store.loadLocal();
-  if (sessionStorage.getItem(APP + '_in')) startApp(); else showLogin('');
+  if (sessionStorage.getItem(APP + '_in') && sessionStorage.getItem(APP + '_co')) startApp(); else showLogin('');
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && EDIT) formClose(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && EDIT && EDIT.edit) { e.preventDefault(); formSave(); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && EDIT) { e.preventDefault(); formPrint(); } });
 window.addEventListener('DOMContentLoaded', boot);
