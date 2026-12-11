@@ -32,6 +32,8 @@ button,input,select,textarea{font-family:inherit;font-size:14px}
 .pk:hover{border-color:#9cc3de;transform:translateY(-2px)}
 .pk.on{border-color:#1e8449;box-shadow:0 0 0 4px rgba(30,132,73,.18)}
 .pk.dim{opacity:.45}
+.logos.one .pk{max-width:230px;cursor:default;transform:none}
+.lbox #lback{margin-top:8px;font-size:15px}
 .lsel{font-weight:700;color:#1e8449;min-height:22px;margin-bottom:4px}
 body.co-t{--c:#a0620c}
 body.co-t #side a.on{border-right-color:#6fb7e6}
@@ -152,7 +154,7 @@ window.addEventListener('error',function(e){try{var el=document.getElementById('
 <body>
 <div id="login">
   <div class="lbox">
-    <div class="lttl">اختر المؤسسة للدخول</div>
+    <div class="lttl" id="lttl">اختر المؤسسة للدخول</div>
     <div class="logos pick"><button type="button" class="pk" data-co="c" onclick="pickCo('c')"><img src="logo-c.png" alt="مؤسسة بنود التنمية للمقاولات"></button><button type="button" class="pk" data-co="t" onclick="pickCo('t')"><img src="logo-t.png" alt="مؤسسة ربوع الجود للنقليات"></button></div>
     <div id="lsel" class="lsel"></div>
     <div id="lmode" style="color:#0f5c8c;font-size:13px"></div>
@@ -161,6 +163,7 @@ window.addEventListener('error',function(e){try{var el=document.getElementById('
       <input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password">
       <div class="err" id="lerr"></div>
       <button class="btn" id="lbtn" type="submit">دخول</button>
+      <button class="btn s" id="lback" type="button" onclick="backCo()">↩ رجوع لاختيار المؤسسة</button>
     </form>
     <small>النظام المحاسبي المتكامل للمقاولات والنقليات</small>
   </div>
@@ -1153,9 +1156,17 @@ async function uploadLocal() {
 /* ================== الدخول ================== */
 let PICK = null;
 function pickCo(co) {
-  PICK = co; document.querySelectorAll('.pk').forEach(b => { b.classList.toggle('on', b.dataset.co === co); b.classList.toggle('dim', b.dataset.co !== co); });
+  if (PICK === co) return;
+  PICK = co; document.querySelectorAll('.pk').forEach(b => { b.classList.toggle('on', b.dataset.co === co); b.classList.toggle('hide', b.dataset.co !== co); });
+  $('.logos').classList.add('one'); $('#lttl').textContent = 'تسجيل الدخول';
   $('#lsel').textContent = '✔ ' + (Store.set.names[co] || (co === 'c' ? 'مؤسسة بنود التنمية للمقاولات' : 'مؤسسة ربوع الجود للنقليات'));
   $('#lform').classList.remove('hide'); $('#lerr').textContent = ''; setTimeout(() => ($('#lu').value ? $('#lp') : $('#lu')).focus(), 50);
+}
+function backCo() {
+  PICK = null; document.querySelectorAll('.pk').forEach(b => b.classList.remove('on', 'dim', 'hide'));
+  $('.logos').classList.remove('one'); $('#lttl').textContent = 'اختر المؤسسة للدخول';
+  $('#lsel').textContent = ''; $('#lform').classList.add('hide'); $('#lp').value = ''; $('#lerr').textContent = '';
+  sessionStorage.removeItem(APP + '_co');
 }
 function showLogin(msg) {
   $('#app').classList.add('hide'); $('#login').classList.remove('hide');
