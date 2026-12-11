@@ -113,6 +113,15 @@ table.tb{width:100%;border-collapse:collapse;font-size:13.5px}
 .pdoc .sig div{border-top:1px solid #000;padding-top:4px;width:28%;text-align:center}
 .pdoc .tot td{font-weight:800;background:#f3f3f3}
 .pdoc .words{border:1px solid #777;padding:6px;margin:8px 0;background:#fafafa}
+.tbar{display:flex;gap:6px;flex-wrap:wrap;background:#f3f5f8;border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:12px;position:sticky;top:0;z-index:2}
+.tbtn{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:70px;padding:7px 10px;border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;font-size:18px;font-weight:700}
+.tbtn span{font-size:13px}
+.tbtn:hover:not([disabled]){background:#eaf3fb;border-color:var(--c)}
+.tbtn[disabled]{opacity:.35;cursor:not-allowed}
+.tbtn.g:not([disabled]){border-color:#1e8449;color:#1e8449}.tbtn.b:not([disabled]){border-color:#0f5c8c;color:#0f5c8c}.tbtn.r{border-color:#e3b3ad;color:#c0392b}
+.stt{display:inline-block;font-size:12px;padding:2px 9px;border-radius:20px;font-weight:700;vertical-align:middle}
+.stt.post{background:#e6f4ea;color:#1e7a3c}.stt.sv{background:#fff4e0;color:#9a6200}.stt.ed{background:#e8f1fb;color:#0f5c8c}.stt.new{background:#eee;color:#555}
+.fg input:disabled,.fg select:disabled,.fg textarea:disabled{background:#f7f8fa;color:#222;border-color:#eceff3}
 </style>
 </head>
 <body>
@@ -567,8 +576,8 @@ async function issueEinv(k, id) {
   if (!confirm(`سيتم إصدار ${std ? 'فاتورة ضريبية' : 'فاتورة ضريبية مبسطة'} للعميل ${buyer.name} بإجمالي ${fmt(t.total)} ريال.\nبعد الإصدار لا يمكن تعديل الفاتورة أو حذفها، والتصحيح يكون بإشعار دائن أو مدين. متابعة؟`)) return;
   const d = await makeDoc(src.co, 'inv', {src: {k, id}, buyer, t, note: [src.note, src.extra].filter(Boolean).join(' — '), allowReason: src.allowReason, pay: src.pay});
   const saved = Store.save('einv', d);
-  r.einv = saved.id; Store.save(k, r);
-  (src.trips || []).forEach(tid => { const tr = Store.get('t_trips', tid); if (tr) { tr.ginv = saved.id; Store.save('t_trips', tr); } });
+  r.einv = saved.id; r.posted = true; r.postedAt = today(); Store.save(k, r);
+  (src.trips || []).forEach(tid => { const tr = Store.get('t_trips', tid); if (tr) { tr.ginv = saved.id; tr.posted = true; tr.postedAt = today(); Store.save('t_trips', tr); } });
   render(); toast('صدرت الفاتورة الإلكترونية ' + d.no); printEinv(saved.id);
 }
 function noteForm(origId, kind) {
@@ -577,7 +586,7 @@ function noteForm(origId, kind) {
   <div><label>المبلغ قبل الضريبة</label><input id="nt_amt" type="number" step="any" value="${kind === 'credit' ? o.t.taxable : ''}"></div>
   <div class="wide"><label>سبب الإصدار (إلزامي)</label><input id="nt_rs" placeholder="${kind === 'credit' ? 'مثال: إلغاء الفاتورة / خصم / مرتجع' : 'مثال: أعمال إضافية / تصحيح قيمة'}"></div></div>
   <div class="note" style="margin-top:12px">قيمة الفاتورة الأصلية قبل الضريبة: ${fmt(o.t.taxable)} — الضريبة ${o.t.vr || 0}%</div><div class="err" id="nt_err"></div>
-  <div class="mfoot"><button class="btn g" onclick="issueNote('${origId}','${kind}')">إصدار</button><button class="btn s" onclick="closeModal()">إلغاء</button></div></div>`;
+  <div class="mfoot"><button class="btn g" onclick="issueNote('${origId}','${kind}')">✅ إصدار وترحيل</button><button class="btn r" onclick="closeModal()">✖ إغلاق</button></div></div>`;
   $('#modal').classList.remove('hide');
 }
 async function issueNote(origId, kind) {
@@ -612,7 +621,7 @@ function einvRows() {
 function einvPage() {
   const all = Store.all('einv'), sl = co => all.filter(x => x.co === co);
   const s = Store.set, a = s.addr2 || {}, ready = co => vatOk(s.vat) && a[co] && a[co].city && a[co].street && a[co].bno && a[co].zip && a[co].district;
-  return `<div class="ph1"><span class="badge g">المؤسستان</span><h2>الفواتير الإلكترونية</h2><button class="btn s" onclick="exportEinv()">⬇ Excel</button></div>
+  return `<div class="ph1"><span class="badge g">المؤسستان</span><h2>الفواتير الإلكترونية</h2><button class="btn s" onclick="exportEinv()">⬇ Excel</button>${closeBtn()}</div>
   <div class="kpis"><div class="kpi"><div class="l">فواتير المقاولات</div><div class="v">${sl('c').length}</div></div><div class="kpi t"><div class="l">فواتير النقليات</div><div class="v">${sl('t').length}</div></div>
   <div class="kpi g"><div class="l">جاهزية بيانات المقاولات</div><div class="v" style="font-size:16px">${ready('c') ? '✅ مكتملة' : '⚠️ ناقصة'}</div></div><div class="kpi g"><div class="l">جاهزية بيانات النقليات</div><div class="v" style="font-size:16px">${ready('t') ? '✅ مكتملة' : '⚠️ ناقصة'}</div></div></div>
   <div class="note">• تصدر الفاتورة الإلكترونية من زر <b>«🧾 فاتورة»</b> في شاشات: مستخلصات العملاء، الدفعات المقدمة، الرحلات، الفواتير المجمعة.<br>• كل فاتورة تُقفل بعد إصدارها، ولها رقم تسلسلي ورمز UUID وعدّاد وبصمة مرتبطة بالفاتورة السابقة، وملف XML بالصيغة المعتمدة (UBL 2.1)، ورمز QR.<br>• العميل الذي له رقم ضريبي تصدر له <b>فاتورة ضريبية</b>، ومن ليس له رقم ضريبي تصدر له <b>فاتورة ضريبية مبسطة</b>.<br>• للتصحيح أو الإلغاء أصدر <b>إشعاراً دائناً</b>، وللزيادة <b>إشعاراً مدينياً</b>، من الأزرار بجانب كل فاتورة.${ready('c') && ready('t') ? '' : '<br>• <b style="color:#c0392b">أكمل الرقم الضريبي والعنوان الوطني للمؤسستين من الإعدادات قبل إصدار أول فاتورة.</b>'}</div>
@@ -681,7 +690,7 @@ function listPage(k) {
   const E = ENT[k], st = LS[k] || (LS[k] = {q: '', from: '', to: ''}), hasDate = E.f.some(x => x.k === 'date');
   return `<div class="ph1"><span class="badge ${E.co}">${E.co === 'c' ? 'المقاولات' : 'النقليات'}</span><h2>${E.t}</h2>
   <button class="btn ${E.co === 't' ? 't' : ''}" onclick="openForm('${k}')">＋ إضافة جديد</button>
-  <button class="btn s" onclick="exportList('${k}')">⬇ Excel</button><button class="btn s" onclick="printList('${k}')">🖨 طباعة / PDF</button></div>
+  <button class="btn s" onclick="exportList('${k}')">⬇ Excel</button><button class="btn s" onclick="printList('${k}')">🖨 طباعة / PDF</button>${closeBtn()}</div>
   <div class="flt"><input id="q" placeholder="🔍 بحث..." value="${esc(st.q)}" oninput="LS['${k}'].q=this.value;$('#lt').innerHTML=listTable('${k}')">
   ${hasDate ? `من <input type="date" value="${st.from}" onchange="LS['${k}'].from=this.value;$('#lt').innerHTML=listTable('${k}')"> إلى <input type="date" value="${st.to}" onchange="LS['${k}'].to=this.value;$('#lt').innerHTML=listTable('${k}')">` : ''}</div>
   <div id="lt">${listTable(k)}</div>`;
@@ -692,9 +701,9 @@ function listTable(k) {
   const nums = E.cols.map(c => isNumCol(k, c, rows));
   const sums = E.sum || [];
   const td = (c, x, i) => { const v = cellRaw(k, c, x); if (c === 'alert' && v) return `<td style="color:#c0392b;font-weight:700">${esc(v)}</td>`; return nums[i] ? `<td class="n">${fieldOf(k, c) && fieldOf(k, c).t === 'pct' || c === 'prog' ? esc(v) + '%' : ['qty', 'qin', 'qout', 'bal', 'odo', 'min'].includes(c) ? esc(v) : fmt(v)}</td>` : `<td>${esc(v)}</td>`; };
-  return `<div class="tw"><table class="tb"><thead><tr>${E.cols.map(c => `<th>${colLabel(k, c)}</th>`).join('')}<th></th></tr></thead><tbody>
-  ${rows.map(x => `<tr>${E.cols.map((c, i) => td(c, x, i)).join('')}<td><div class="act">${EINV_SRC[k] ? (x.r.einv ? `<button class="btn g sm" onclick="printEinv('${x.r.einv}')">🧾 ${esc((einvOf(x.r.einv) || {}).no || '')}</button>` : x.r.ginv ? `<button class="btn g sm" onclick="printEinv('${x.r.ginv}')">🧾 مجمعة</button>` : `<button class="btn t sm" onclick="issueEinv('${k}','${x.r.id}')">🧾 فاتورة</button>`) : ''}<button class="btn s sm" onclick="openForm('${k}','${x.r.id}')">تعديل</button><button class="btn s sm" onclick="printRec('${k}','${x.r.id}')">🖨</button><button class="btn r sm" onclick="delRec('${k}','${x.r.id}')">حذف</button></div></td></tr>`).join('')}</tbody>
-  <tfoot><tr>${E.cols.map((c, i) => `<td class="${nums[i] ? 'n' : ''}">${i === 0 ? 'الإجمالي (' + rows.length + ')' : sums.includes(c) ? fmt(sum(rows, x => cellRaw(k, c, x))) : ''}</td>`).join('')}<td></td></tr></tfoot></table></div>`;
+  return `<div class="tw"><table class="tb"><thead><tr>${E.cols.map(c => `<th>${colLabel(k, c)}</th>`).join('')}${isTx(k) ? '<th>الترحيل</th>' : ''}<th></th></tr></thead><tbody>
+  ${rows.map(x => `<tr ondblclick="openForm('${k}','${x.r.id}')">${E.cols.map((c, i) => td(c, x, i)).join('')}${isTx(k) ? `<td>${locked(x.r) ? '<span class="stt post">🔒 مرحّل</span>' : '<span class="stt sv">غير مرحّل</span>'}</td>` : ''}<td><div class="act">${EINV_SRC[k] ? (x.r.einv ? `<button class="btn g sm" onclick="printEinv('${x.r.einv}')">🧾 ${esc((einvOf(x.r.einv) || {}).no || '')}</button>` : x.r.ginv ? `<button class="btn g sm" onclick="printEinv('${x.r.ginv}')">🧾 مجمعة</button>` : `<button class="btn t sm" onclick="issueEinv('${k}','${x.r.id}')">🧾 فاتورة</button>`) : ''}${locked(x.r) ? `<button class="btn s sm" onclick="openForm('${k}','${x.r.id}')">👁 عرض</button>` : `<button class="btn s sm" onclick="openForm('${k}','${x.r.id}',true)">✏️ تعديل</button>`}${isTx(k) && !locked(x.r) ? `<button class="btn sm" onclick="postRec('${k}','${x.r.id}')">✅ ترحيل</button>` : ''}<button class="btn s sm" onclick="printRec('${k}','${x.r.id}')">🖨 طباعة</button>${locked(x.r) ? '' : `<button class="btn r sm" onclick="delRec('${k}','${x.r.id}')">حذف</button>`}</div></td></tr>`).join('')}</tbody>
+  <tfoot><tr>${E.cols.map((c, i) => `<td class="${nums[i] ? 'n' : ''}">${i === 0 ? 'الإجمالي (' + rows.length + ')' : sums.includes(c) ? fmt(sum(rows, x => cellRaw(k, c, x))) : ''}</td>`).join('')}${isTx(k) ? '<td></td>' : ''}<td></td></tr></tfoot></table></div>`;
 }
 function listData(k) { const E = ENT[k], rows = rowsOf(k); return {heads: E.cols.map(c => colLabel(k, c)), rows: rows.map(x => E.cols.map(c => { const v = cellRaw(k, c, x); return typeof v === 'number' ? v : (isNumCol(k, c, rows) && v !== '' ? n(v) : v); }))}; }
 function exportList(k) { const d = listData(k); exportXLSX(ENT[k].t, d.heads, d.rows); }
@@ -712,7 +721,7 @@ function usedBy(k, id) {
   return '';
 }
 function delRec(k, id) {
-  const rr = Store.get(k, id) || {}; if (rr.einv || rr.ginv) return alert('صدرت لهذا السجل فاتورة إلكترونية، فلا يمكن حذفه. للتصحيح أصدر إشعاراً دائناً من شاشة الفواتير الإلكترونية.');
+  const rr = Store.get(k, id) || {}; if (rr.posted && !rr.einv && !rr.ginv) return alert('السجل مرحّل ولا يمكن حذفه.'); if (rr.einv || rr.ginv) return alert('صدرت لهذا السجل فاتورة إلكترونية، فلا يمكن حذفه. للتصحيح أصدر إشعاراً دائناً من شاشة الفواتير الإلكترونية.');
   const u = usedBy(k, id); if (u) return alert('لا يمكن الحذف لأن هذا السجل مستخدم في: ' + u);
   if (!confirm('هل تريد حذف هذا السجل نهائياً؟')) return;
   Store.del(k, id); render(); toast('تم الحذف');
@@ -721,26 +730,37 @@ function delRec(k, id) {
 /* ================== نموذج الإدخال ================== */
 let EDIT = null;
 function nextNo(k) { return Store.all(k).reduce((m, r) => Math.max(m, n(r.no)), 0) + 1; }
-function openForm(k, id) {
+const isTx = k => ENT[k].f.some(x => x.k === 'no');
+const locked = r => !!(r && (r.posted || r.einv || r.ginv));
+function openForm(k, id, edit) {
   const E = ENT[k]; let r;
   if (id) r = clone(Store.get(k, id));
-  else { r = {}; E.f.forEach(fd => { if (fd.def !== undefined) r[fd.k] = typeof fd.def === 'function' ? fd.def() : fd.def; }); if (E.f.some(x => x.k === 'no')) r.no = nextNo(k); }
-  EDIT = {k, r};
+  else { r = {}; E.f.forEach(fd => { if (fd.def !== undefined) r[fd.k] = typeof fd.def === 'function' ? fd.def() : fd.def; }); if (isTx(k)) r.no = nextNo(k); }
+  EDIT = {k, r, edit: !id || (!!edit && !locked(r))};
+  drawForm();
+}
+function drawForm() {
+  const {k, r, edit} = EDIT, E = ENT[k], tx = isTx(k), lk = locked(r), dis = edit ? '' : 'disabled';
   const inp = fd => {
-    const v = r[fd.k] ?? '', a = `data-k="${fd.k}"`;
-    if (fd.t === 'auto') return `<input ${a} value="${esc(v)}" readonly>`;
+    const v = r[fd.k] ?? '', a = `data-k="${fd.k}" ${dis}`;
+    if (fd.t === 'auto') return `<input data-k="${fd.k}" value="${esc(v)}" readonly>`;
     if (fd.t === 'sel') return `<select ${a}>${fd.req ? '' : '<option value=""></option>'}${fd.opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-    if (fd.t === 'ref') { const list = Store.all(fd.ref).slice().sort((p, q) => String(p[ENT[fd.ref].lbl]).localeCompare(String(q[ENT[fd.ref].lbl]), 'ar')); return `<select ${a}><option value="">— اختر —</option>${list.map(o => `<option value="${o.id}" ${o.id === v ? 'selected' : ''}>${esc(o[ENT[fd.ref].lbl])}</option>`).join('')}</select>${list.length ? '' : `<small style="color:#c0392b">أضف ${ENT[fd.ref].t} أولاً</small>`}`; }
+    if (fd.t === 'ref') { const list = Store.all(fd.ref).slice().sort((p, q) => String(p[ENT[fd.ref].lbl]).localeCompare(String(q[ENT[fd.ref].lbl]), 'ar')); return `<select ${a}><option value="">— اختر —</option>${list.map(o => `<option value="${o.id}" ${o.id === v ? 'selected' : ''}>${esc(o[ENT[fd.ref].lbl])}</option>`).join('')}</select>${list.length || !edit ? '' : `<small style="color:#c0392b">أضف ${ENT[fd.ref].t} أولاً</small>`}`; }
     if (fd.t === 'area') return `<textarea ${a} rows="2">${esc(v)}</textarea>`;
     const ty = {num: 'number', pct: 'number', date: 'date', month: 'month'}[fd.t] || 'text';
     return `<input ${a} type="${ty}" ${ty === 'number' ? 'step="any"' : ''} value="${esc(v)}">`;
   };
-  $('#modal').innerHTML = `<div class="mbox"><h3>${id ? 'تعديل' : 'إضافة'} — ${E.t}</h3><form id="mform" class="fg" oninput="formChange(event)" onchange="formChange(event)" onsubmit="return false">
+  const st = !r.id ? '<span class="stt new">جديد — غير محفوظ</span>' : r.einv || r.ginv ? '<span class="stt post">🔒 مرحّل — صدرت له فاتورة إلكترونية</span>' : r.posted ? `<span class="stt post">🔒 مرحّل${r.postedAt ? ' بتاريخ ' + r.postedAt : ''}</span>` : edit ? '<span class="stt ed">✏️ وضع التعديل</span>' : `<span class="stt sv">محفوظ${tx ? ' — غير مرحّل' : ''}</span>`;
+  const B = (ic, t, fn, on, cls = '') => `<button class="tbtn ${cls}" onclick="${fn}" ${on ? '' : 'disabled'}>${ic}<span>${t}</span></button>`;
+  $('#modal').innerHTML = `<div class="mbox"><div class="tbar">
+    ${B('💾', 'حفظ', 'formSave()', edit, 'g')}${tx ? B('✅', 'ترحيل', 'formPost()', !lk, 'b') : ''}${B('✏️', 'تعديل', 'formEdit()', !edit && !lk)}${B('🖨', 'طباعة', 'formPrint()', true)}${B('✖', 'إغلاق', 'formClose()', true, 'r')}</div>
+    <h3>${E.t} ${r.no ? '— رقم ' + esc(r.no) : ''} ${st}</h3>
+    <form id="mform" class="fg" oninput="formChange(event)" onchange="formChange(event)" onsubmit="return false">
     ${E.f.map(fd => `<div class="${fd.req ? 'req' : ''} ${fd.wide || fd.t === 'area' ? 'wide' : ''}"><label>${fd.l}</label>${inp(fd)}</div>`).join('')}</form>
     <div id="calcBox"></div><div class="err" id="ferr"></div>
-    <div class="mfoot"><button class="btn g" onclick="saveForm()">💾 حفظ</button>${E.print || true ? `<button class="btn s" onclick="saveForm(true)">💾 حفظ وطباعة</button>` : ''}<button class="btn s" onclick="closeModal()">إلغاء</button></div></div>`;
+    ${r.posted && !r.einv && !r.ginv ? `<div style="margin-top:10px"><a class="lnk" onclick="formUnpost()">إلغاء الترحيل لتصحيح السجل</a></div>` : ''}</div>`;
   $('#modal').classList.remove('hide'); updCalc();
-  const first = $('#mform input:not([readonly]),#mform select'); if (first) first.focus();
+  if (edit) { const first = $('#mform input:not([readonly]):not([disabled]),#mform select:not([disabled])'); if (first) first.focus(); }
 }
 function readForm() {
   document.querySelectorAll('#mform [data-k]').forEach(el => { const fd = fieldOf(EDIT.k, el.dataset.k); let v = el.value; if ((fd.t === 'num' || fd.t === 'pct' || fd.t === 'auto') && v !== '') v = Number(v); EDIT.r[fd.k] = v; });
@@ -759,17 +779,30 @@ function updCalc() {
   const c = E.calc(EDIT.r);
   $('#calcBox').innerHTML = Object.entries(c).filter(([k, v]) => typeof v === 'number' || v).map(([k, v]) => `<div><span>${CL[k] || k}</span><b>${typeof v === 'number' ? (k === 'prog' ? v + '%' : ['qin', 'qout', 'bal', 'cnt'].includes(k) ? v : fmt(v)) : esc(v)}</b></div>`).join('');
 }
-function saveForm(andPrint) {
+function doSave() {
   readForm(); const E = ENT[EDIT.k], r = EDIT.r;
-  if (r.id) { const old = Store.get(EDIT.k, r.id) || {}; if (old.einv || old.ginv) { $('#ferr').textContent = 'صدرت لهذا السجل فاتورة إلكترونية ولا يمكن تعديله. للتصحيح أصدر إشعاراً دائناً أو مدينياً من شاشة الفواتير الإلكترونية.'; return; } }
+  if (r.id && locked(Store.get(EDIT.k, r.id))) { $('#ferr').textContent = 'هذا السجل مرحّل ولا يمكن تعديله.'; return null; }
   const miss = E.f.filter(fd => fd.req && (r[fd.k] === '' || r[fd.k] === undefined || r[fd.k] === null));
-  if (miss.length) { $('#ferr').textContent = 'يرجى تعبئة: ' + miss.map(x => x.l).join('، '); return; }
-  if (E.check) { const m = E.check(r); if (m) { $('#ferr').textContent = m; return; } }
-  const saved = Store.save(EDIT.k, r); const k = EDIT.k;
-  closeModal(); render(); toast('تم الحفظ');
-  if (andPrint) printRec(k, saved.id);
+  if (miss.length) { $('#ferr').textContent = 'يرجى تعبئة: ' + miss.map(x => x.l).join('، '); return null; }
+  if (E.check) { const m = E.check(r); if (m) { $('#ferr').textContent = m; return null; } }
+  const saved = Store.save(EDIT.k, r); EDIT.r = clone(saved); EDIT.edit = false; return saved;
 }
+function formSave() { if (!EDIT.edit) return; if (doSave()) { drawForm(); render(); toast('تم الحفظ'); } }
+const saveForm = formSave;
+function formEdit() { if (locked(EDIT.r)) return toast('السجل مرحّل ولا يمكن تعديله'); EDIT.edit = true; drawForm(); }
+function formPrint() { if (EDIT.edit) { if (!doSave()) return; drawForm(); render(); } printRec(EDIT.k, EDIT.r.id); }
+function formPost() {
+  if (locked(EDIT.r)) return;
+  if (EDIT.edit && !doSave()) return;
+  if (!confirm('بعد الترحيل يُقفل السجل ولا يمكن تعديله أو حذفه. متابعة؟')) { drawForm(); render(); return; }
+  const r = Store.get(EDIT.k, EDIT.r.id); r.posted = true; r.postedAt = today(); EDIT.r = clone(Store.save(EDIT.k, r)); EDIT.edit = false;
+  drawForm(); render(); toast('تم الترحيل');
+}
+function formUnpost() { if (!confirm('إلغاء ترحيل هذا السجل لإعادة تعديله؟')) return; const r = Store.get(EDIT.k, EDIT.r.id); r.posted = false; delete r.postedAt; EDIT.r = clone(Store.save(EDIT.k, r)); drawForm(); render(); toast('تم إلغاء الترحيل'); }
+function formClose() { if (EDIT && EDIT.edit && EDIT.r.id && !confirm('توجد تعديلات لم تُحفظ. إغلاق بدون حفظ؟')) return; closeModal(); }
+function postRec(k, id) { const r = Store.get(k, id); if (!r || locked(r)) return; if (!confirm('ترحيل السجل رقم ' + r.no + '؟ بعد الترحيل لا يمكن تعديله أو حذفه.')) return; r.posted = true; r.postedAt = today(); Store.save(k, r); render(); toast('تم الترحيل'); }
 function closeModal() { $('#modal').classList.add('hide'); $('#modal').innerHTML = ''; EDIT = null; }
+const closeBtn = () => `<button class="btn r" onclick="go('home')">✖ إغلاق</button>`;
 
 /* ================== الرئيسية ================== */
 function homePage() {
@@ -807,7 +840,7 @@ function allAlerts() {
   Store.all('c_projects').filter(p => p.status === 'قيد التنفيذ' && p.end).forEach(p => { const x = daysTo(p.end); if (x < 0) out.push({lvl: 'r', x, msg: `المشروع ${p.name}: تجاوز تاريخ التسليم المتوقع (${p.end})`}); });
   return out.sort((a, b) => a.x - b.x);
 }
-function alertsPage() { const al = allAlerts(); return `<div class="ph1"><h2>التنبيهات</h2></div><div class="card">${al.length ? al.map(a => `<div class="alert ${a.lvl}">${esc(a.msg)}</div>`).join('') : 'لا توجد تنبيهات'}<p style="color:var(--mut);font-size:13px">يتم التنبيه قبل ${Store.set.alertDays} يوماً من انتهاء الوثائق (يمكن تغييرها من الإعدادات).</p></div>`; }
+function alertsPage() { const al = allAlerts(); return `<div class="ph1"><h2>التنبيهات</h2>${closeBtn()}</div><div class="card">${al.length ? al.map(a => `<div class="alert ${a.lvl}">${esc(a.msg)}</div>`).join('') : 'لا توجد تنبيهات'}<p style="color:var(--mut);font-size:13px">يتم التنبيه قبل ${Store.set.alertDays} يوماً من انتهاء الوثائق (يمكن تغييرها من الإعدادات).</p></div>`; }
 
 /* ================== الحركات المالية ================== */
 function cashMoves(co) {
@@ -972,13 +1005,13 @@ function plRep(rev, costs, adm) {
 
 let LASTREP = null;
 function reportsPage(co) {
-  return `<div class="ph1"><span class="badge ${co}">${co === 'c' ? 'المقاولات' : 'النقليات'}</span><h2>التقارير</h2></div><div class="rbtns">${REPS[co].map(r => `<button onclick="openRep('${co}','${r.id}')">📊 ${r.t}</button>`).join('')}</div><div id="repBox" style="margin-top:16px"></div>`;
+  return `<div class="ph1"><span class="badge ${co}">${co === 'c' ? 'المقاولات' : 'النقليات'}</span><h2>التقارير</h2>${closeBtn()}</div><div class="rbtns">${REPS[co].map(r => `<button onclick="openRep('${co}','${r.id}')">📊 ${r.t}</button>`).join('')}</div><div id="repBox" style="margin-top:16px"></div>`;
 }
 function openRep(co, id) {
   const R = REPS[co].find(x => x.id === id);
   $('#repBox').innerHTML = `<div class="card"><h3 style="margin-top:0">${R.t}</h3><div class="flt">${R.ref ? `<select id="rp_ref"><option value="">— اختر ${ENT[R.ref].t} —</option>${Store.all(R.ref).map(o => `<option value="${o.id}">${esc(o[ENT[R.ref].lbl])}</option>`).join('')}</select>` : ''}
   ${R.per !== 'none' ? periodUI('rp', R.per) : ''}${R.acc ? `<select id="rp_acc"><option value="">الصندوق والبنك</option><option>نقدي</option><option>بنك</option></select>` : ''}
-  <button class="btn" onclick="runRep('${co}','${id}')">عرض التقرير</button></div><div id="repOut"></div></div>`;
+  <button class="btn" onclick="runRep('${co}','${id}')">عرض التقرير</button><button class="btn r" onclick="$('#repBox').innerHTML=''">✖ إغلاق التقرير</button></div><div id="repOut"></div></div>`;
   if (!R.ref) runRep(co, id);
 }
 function runRep(co, id) {
@@ -995,7 +1028,7 @@ function printRep() { const L = LASTREP; printHTML(docHead(L.co, L.title) + (L.n
 
 /* ================== إقرار ضريبة القيمة المضافة ================== */
 function vatPage() {
-  return `<div class="ph1"><span class="badge g">المؤسستان</span><h2>إقرار ضريبة القيمة المضافة (رقم ضريبي موحد ${esc(Store.set.vat || '— لم يُحدد —')})</h2></div>
+  return `<div class="ph1"><span class="badge g">المؤسستان</span><h2>إقرار ضريبة القيمة المضافة (رقم ضريبي موحد ${esc(Store.set.vat || '— لم يُحدد —')})</h2>${closeBtn()}</div>
   <div class="card"><div class="flt">${periodUI('vp', 'q')}<button class="btn" onclick="runVat()">احسب الإقرار</button></div><div id="vatOut"></div></div>`;
 }
 function vatData(p) {
@@ -1033,7 +1066,7 @@ function settingsPage() {
     <div class="wide" style="color:var(--c);font-weight:700;margin-top:6px">العنوان الوطني (مطلوب للفاتورة الإلكترونية)</div>
     <div><label>رقم المبنى</label>${I('s_bn_' + co, (s.addr2[co] || {}).bno || '')}</div><div><label>اسم الشارع</label>${I('s_st_' + co, (s.addr2[co] || {}).street || '')}</div><div><label>الحي</label>${I('s_ds_' + co, (s.addr2[co] || {}).district || '')}</div><div><label>المدينة</label>${I('s_ct_' + co, (s.addr2[co] || {}).city || '')}</div><div><label>الرمز البريدي</label>${I('s_zp_' + co, (s.addr2[co] || {}).zip || '')}</div><div><label>الرقم الإضافي</label>${I('s_an_' + co, (s.addr2[co] || {}).addno || '')}</div><div><label>الرصيد الافتتاحي للصندوق</label>${I('s_oc_' + co, s.open[co].cash, 'number')}</div><div><label>الرصيد الافتتاحي للبنك</label>${I('s_ob_' + co, s.open[co].bank, 'number')}</div></div></div>`;
   const cfg = Fb.cfg();
-  return `<div class="ph1"><h2>الإعدادات</h2><button class="btn g" onclick="saveSettings()">💾 حفظ الإعدادات</button></div>
+  return `<div class="ph1"><h2>الإعدادات</h2><button class="btn g" onclick="saveSettings()">💾 حفظ الإعدادات</button><button class="btn s" onclick="window.print()">🖨 طباعة</button>${closeBtn()}</div>
   <div class="card set"><h4>البيانات المشتركة</h4><div class="fg"><div><label>الرقم الضريبي الموحد للمؤسستين</label>${I('s_vat', s.vat)}</div><div><label>نسبة ضريبة القيمة المضافة %</label>${I('s_rate', s.vatRate, 'number')}</div><div><label>التنبيه قبل انتهاء الوثائق (يوم)</label>${I('s_ad', s.alertDays, 'number')}</div></div></div>
   <div class="grid2">${coBox('c')}${coBox('t')}</div>
   <div class="grid2">
@@ -1129,7 +1162,7 @@ async function boot() {
   Store.loadLocal();
   if (sessionStorage.getItem(APP + '_in')) startApp(); else showLogin('');
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && EDIT) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && EDIT) formClose(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && EDIT && EDIT.edit) { e.preventDefault(); formSave(); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && EDIT) { e.preventDefault(); formPrint(); } });
 window.addEventListener('DOMContentLoaded', boot);
 </script>
 </body>
