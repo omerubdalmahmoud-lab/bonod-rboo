@@ -117,7 +117,12 @@ table.tb{width:100%;border-collapse:collapse;font-size:13.5px}
 .note{background:#fff8e6;border:1px solid #f0d08a;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.8;margin-bottom:12px}
 /* print */
 #printArea{display:none}
+body.printing>*:not(#printArea){display:none!important}
+body.printing #printArea{display:block;background:#fff;min-height:100vh;padding:12px;overflow-x:auto}
+.pbar{position:sticky;top:0;display:flex;gap:8px;justify-content:center;padding:8px;background:#f3f6f9;border-bottom:1px solid #dde3ea;margin:-12px -12px 12px;z-index:5}
 @media print{
+ .pbar{display:none!important}
+ body.printing #printArea{padding:0;min-height:0}
  @page{size:A4;margin:12mm}
  body{background:#fff}
  body.printing>*:not(#printArea){display:none!important}
@@ -294,9 +299,13 @@ function exportXLSX(name, heads, rows) {
   XLSX.writeFile(wb, name.replace(/[\\/:*?"<>|]/g, '-') + '.xlsx');
 }
 function printHTML(html) {
-  const p = $('#printArea'); p.innerHTML = '<div class="pdoc">' + html + '</div>';
-  document.body.classList.add('printing'); setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 400);
+  const p = $('#printArea');
+  p.innerHTML = '<div class="pbar"><button class="btn g" onclick="window.print()">🖨 طباعة / حفظ PDF</button><button class="btn r" onclick="closePrint()">✖ إغلاق</button></div><div class="pdoc">' + html + '</div>';
+  document.body.classList.add('printing'); window.scrollTo(0, 0);
+  const touch = matchMedia('(pointer:coarse)').matches;
+  if (!touch) { setTimeout(() => { window.addEventListener('afterprint', closePrint, {once: true}); window.print(); }, 400); }
 }
+function closePrint() { document.body.classList.remove('printing'); $('#printArea').innerHTML = ''; }
 function docHead(co, title) {
   const s = Store.set;
   return `<div class="ph"><div style="display:flex;gap:12px;align-items:center"><img class="plogo" src="logo-${co}.png"><div><h2>${esc(s.names[co])}</h2><div>الرقم الضريبي: ${esc(s.vat)}</div>${s.cr[co] ? `<div>السجل التجاري: ${esc(s.cr[co])}</div>` : ''}<div>${esc(s.addr[co])} ${s.phone[co] ? ' - جوال: ' + esc(s.phone[co]) : ''}</div></div></div><div class="pt">${title}</div></div>`;
@@ -1300,7 +1309,7 @@ async function boot() {
   Store.loadLocal();
   if (sessionStorage.getItem(APP + '_in') && sessionStorage.getItem(APP + '_co')) startApp(); else showLogin('');
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && EDIT) formClose(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && EDIT && EDIT.edit) { e.preventDefault(); formSave(); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && EDIT) { e.preventDefault(); formPrint(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('printing')) return closePrint(); if (e.key === 'Escape' && EDIT) formClose(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && EDIT && EDIT.edit) { e.preventDefault(); formSave(); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && EDIT) { e.preventDefault(); formPrint(); } });
 window.addEventListener('DOMContentLoaded', boot);
 </script>
 </body>
