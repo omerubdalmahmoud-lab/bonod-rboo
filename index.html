@@ -143,9 +143,14 @@ table.tb{width:100%;border-collapse:collapse;font-size:13.5px}
 .stt.post{background:#e6f4ea;color:#1e7a3c}.stt.sv{background:#fff4e0;color:#9a6200}.stt.ed{background:#e8f1fb;color:#0f5c8c}.stt.new{background:#eee;color:#555}
 .fg input:disabled,.fg select:disabled,.fg textarea:disabled{background:#f7f8fa;color:#222;border-color:#eceff3}
 </style>
+<script>
+(function(){function mem(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}}}}
+['sessionStorage','localStorage'].forEach(function(n){try{var s=window[n];s.setItem('__t','1');s.removeItem('__t')}catch(e){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(_){}}});
+window.addEventListener('error',function(e){try{var el=document.getElementById('lerr');var f=document.getElementById('lform');if(f)f.classList.remove('hide');if(el)el.textContent='خطأ في التشغيل: '+(e.message||'')+' ('+(e.lineno||'')+')'}catch(_){}});})();
+</script>
 </head>
 <body>
-<div id="login" class="hide">
+<div id="login">
   <div class="lbox">
     <div class="lttl">اختر المؤسسة للدخول</div>
     <div class="logos pick"><button type="button" class="pk" data-co="c" onclick="pickCo('c')"><img src="logo-c.png" alt="مؤسسة بنود التنمية للمقاولات"></button><button type="button" class="pk" data-co="t" onclick="pickCo('t')"><img src="logo-t.png" alt="مؤسسة ربوع الجود للنقليات"></button></div>
