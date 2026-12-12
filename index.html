@@ -152,6 +152,8 @@ body.printing #printArea{display:block;background:#fff;min-height:100vh;padding:
 .fg input:disabled,.fg select:disabled,.fg textarea:disabled{background:#f7f8fa;color:#222;border-color:#eceff3}
 
 .ltw{overflow-x:auto}.ltab{width:100%;border-collapse:collapse;margin-bottom:6px}.ltab th{background:#eef3f7;font-size:13px;padding:6px}.ltab td{padding:3px;border-bottom:1px solid #eceff3}.ltab td:first-child{width:24px;text-align:center}.ltab input,.ltab select{width:100%;min-width:60px;box-sizing:border-box}.ltab td:nth-child(2) input{min-width:180px}.ltab .lamt{white-space:nowrap;font-weight:700}
+
+.pergrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.per{border:1px solid #e3c4c4;background:#fdf3f3;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}.per span{color:var(--mut);font-size:12px}.per.on{border-color:#a9d8b8;background:#effaf2}
 </style>
 <script>
 (function(){function mem(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}}}}
@@ -663,6 +665,7 @@ async function makeDoc(co, kind, base) {
 async function issueEinv(k, id) {
   const r = Store.get(k, id); if (!r) return;
   if (r.einv) return printEinv(r.einv);
+  { const pe = periodErr(k, r); if (pe) return alert(pe); if (!periodOpen(curMonth())) return alert('الفترة المحاسبية للشهر الحالي مغلقة.'); }
   const src = EINV_SRC[k](r); if (src.ok) return alert(src.ok);
   const buyer = buyerOf(src.ck, src.cid), std = vatOk(buyer.vatno);
   const miss = checkParties(src.co, buyer, std);
@@ -819,7 +822,23 @@ function usedBy(k, id) {
   for (const ek in ENT) for (const fd of ENT[ek].f) if (fd.t === 'ref' && fd.ref === k && Store.all(ek).some(r => r[fd.k] === id)) return ENT[ek].t;
   return '';
 }
+/* ================== الفترات المحاسبية (بالشهر) ================== */
+const curMonth = () => today().slice(0, 7);
+function periodOpen(m) { const P = Store.set.periods || {}; return Object.prototype.hasOwnProperty.call(P, m) ? P[m] === 'open' : m === curMonth(); }
+function periodErr(k, r) {
+  if (!r || !ENT[k] || !isTx(k) || !ENT[k].f.some(x => x.k === 'date')) return '';
+  const d = r.date || ''; if (!d) return '';
+  const m = d.slice(0, 7); return periodOpen(m) ? '' : `الفترة المحاسبية لشهر ${m} مغلقة، فلا يمكن الإدخال أو التعديل أو الحذف فيها. افتحها من: الإعدادات ← الفترات المحاسبية.`;
+}
+function salesDateErr(k, r) {
+  if (!/_sales$/.test(k)) return '';
+  const old = r.id && Store.get(k, r.id); if (old && old.date === r.date) return '';
+  if ((r.date || '') < today()) return 'لا يُقبل تاريخ فاتورة المبيعات بتاريخ سابق. تاريخ الفاتورة يجب أن يكون تاريخ اليوم (' + today() + ').';
+  if ((r.date || '') > today()) return 'لا يُقبل تاريخ فاتورة المبيعات بتاريخ مستقبلي. تاريخ الفاتورة يجب أن يكون تاريخ اليوم (' + today() + ').';
+  return '';
+}
 function delRec(k, id) {
+  const rr0 = Store.get(k, id); const pe0 = periodErr(k, rr0); if (pe0) return alert(pe0);
   const rr = Store.get(k, id) || {}; if (rr.posted && !rr.einv && !rr.ginv) return alert('السجل مرحّل ولا يمكن حذفه.'); if (rr.einv || rr.ginv) return alert('صدرت لهذا السجل فاتورة إلكترونية، فلا يمكن حذفه. للتصحيح أصدر إشعاراً دائناً من شاشة الفواتير الإلكترونية.');
   const u = usedBy(k, id); if (u) return alert('لا يمكن الحذف لأن هذا السجل مستخدم في: ' + u);
   if (!confirm('هل تريد حذف هذا السجل نهائياً؟')) return;
@@ -835,7 +854,8 @@ function openForm(k, id, edit) {
   const E = ENT[k]; let r;
   if (id) r = clone(Store.get(k, id));
   else { r = {}; E.f.forEach(fd => { if (fd.def !== undefined) r[fd.k] = typeof fd.def === 'function' ? fd.def() : fd.def; }); if (isTx(k)) r.no = nextNo(k); }
-  EDIT = {k, r, edit: !id || (!!edit && !locked(r))};
+  const pe = id && edit ? periodErr(k, r) : ''; if (pe) toast('الفترة المحاسبية لهذا السجل مغلقة — فُتح للعرض فقط');
+  EDIT = {k, r, edit: !id || (!!edit && !locked(r) && !pe)};
   drawForm();
 }
 function drawForm() {
@@ -894,22 +914,23 @@ function doSave() {
   const miss = E.f.filter(fd => fd.req && (r[fd.k] === '' || r[fd.k] === undefined || r[fd.k] === null));
   if (miss.length) { $('#ferr').textContent = 'يرجى تعبئة: ' + miss.map(x => x.l).join('، '); return null; }
   if (E.check) { const m = E.check(r); if (m) { $('#ferr').textContent = m; return null; } }
+  const pe = periodErr(EDIT.k, r) || (r.id && periodErr(EDIT.k, Store.get(EDIT.k, r.id))) || salesDateErr(EDIT.k, r); if (pe) { $('#ferr').textContent = pe; return null; }
   const saved = Store.save(EDIT.k, r); EDIT.r = clone(saved); EDIT.edit = false; return saved;
 }
 function formSave() { if (!EDIT.edit) return; if (doSave()) { drawForm(); render(); toast('تم الحفظ'); } }
 const saveForm = formSave;
-function formEdit() { if (locked(EDIT.r)) return toast('السجل مرحّل ولا يمكن تعديله'); EDIT.edit = true; drawForm(); }
+function formEdit() { if (locked(EDIT.r)) return toast('السجل مرحّل ولا يمكن تعديله'); const pe = periodErr(EDIT.k, EDIT.r); if (pe) return alert(pe); EDIT.edit = true; drawForm(); }
 function formPrint() { if (EDIT.edit) { if (!doSave()) return; drawForm(); render(); } printRec(EDIT.k, EDIT.r.id); }
 function formPost() {
-  if (locked(EDIT.r)) return;
+  if (locked(EDIT.r)) return; if (!EDIT.edit) { const pe = periodErr(EDIT.k, EDIT.r); if (pe) return alert(pe); }
   if (EDIT.edit && !doSave()) return;
   if (!confirm('بعد الترحيل يُقفل السجل ولا يمكن تعديله أو حذفه. متابعة؟')) { drawForm(); render(); return; }
   const r = Store.get(EDIT.k, EDIT.r.id); r.posted = true; r.postedAt = today(); EDIT.r = clone(Store.save(EDIT.k, r)); EDIT.edit = false;
   drawForm(); render(); toast('تم الترحيل');
 }
-function formUnpost() { if (!confirm('إلغاء ترحيل هذا السجل لإعادة تعديله؟')) return; const r = Store.get(EDIT.k, EDIT.r.id); r.posted = false; delete r.postedAt; EDIT.r = clone(Store.save(EDIT.k, r)); drawForm(); render(); toast('تم إلغاء الترحيل'); }
+function formUnpost() { const pe = periodErr(EDIT.k, EDIT.r); if (pe) return alert(pe); if (!confirm('إلغاء ترحيل هذا السجل لإعادة تعديله؟')) return; const r = Store.get(EDIT.k, EDIT.r.id); r.posted = false; delete r.postedAt; EDIT.r = clone(Store.save(EDIT.k, r)); drawForm(); render(); toast('تم إلغاء الترحيل'); }
 function formClose() { if (EDIT && EDIT.edit && EDIT.r.id && !confirm('توجد تعديلات لم تُحفظ. إغلاق بدون حفظ؟')) return; closeModal(); }
-function postRec(k, id) { const r = Store.get(k, id); if (!r || locked(r)) return; if (!confirm('ترحيل السجل رقم ' + r.no + '؟ بعد الترحيل لا يمكن تعديله أو حذفه.')) return; r.posted = true; r.postedAt = today(); Store.save(k, r); render(); toast('تم الترحيل'); }
+function postRec(k, id) { const r = Store.get(k, id); if (!r || locked(r)) return; const pe = periodErr(k, r); if (pe) return alert(pe); if (!confirm('ترحيل السجل رقم ' + r.no + '؟ بعد الترحيل لا يمكن تعديله أو حذفه.')) return; r.posted = true; r.postedAt = today(); Store.save(k, r); render(); toast('تم الترحيل'); }
 function closeModal() { $('#modal').classList.add('hide'); $('#modal').innerHTML = ''; EDIT = null; }
 const closeBtn = () => `<button class="btn r" onclick="go('home')">✖ إغلاق</button>`;
 
@@ -1195,6 +1216,7 @@ function settingsPage() {
   return `<div class="ph1"><h2>الإعدادات</h2><button class="btn g" onclick="saveSettings()">💾 حفظ الإعدادات</button><button class="btn s" onclick="window.print()">🖨 طباعة</button>${closeBtn()}</div>
   <div class="card set"><h4>البيانات المشتركة</h4><div class="fg"><div><label>الرقم الضريبي الموحد للمؤسستين</label>${I('s_vat', s.vat)}</div><div><label>نسبة ضريبة القيمة المضافة %</label>${I('s_rate', s.vatRate, 'number')}</div><div><label>التنبيه قبل انتهاء الوثائق (يوم)</label>${I('s_ad', s.alertDays, 'number')}</div></div></div>
   <div class="grid2">${coBox('c')}${coBox('t')}</div>
+  <div class="card set"><h4>📅 الفترات المحاسبية (بالشهر)</h4><p style="font-size:13.5px;color:var(--mut);margin:0 0 8px">الشهر المفتوح فقط يُسمح فيه بالإدخال والتعديل والحذف والترحيل للمؤسستين. الشهر الحالي مفتوح تلقائياً ما لم تغلقه، وبقية الشهور مغلقة حتى تفتحها. وفاتورة المبيعات لا تقبل إلا تاريخ اليوم.</p><div id="perBox">${periodsHTML()}</div></div>
   <div class="grid2">
   <div class="card set"><h4>🔐 بيانات الدخول</h4>${Store.mode === 'fb' ? `<p>أنت في الوضع السحابي. اسم المستخدم: <b>${esc(((Fb.auth.currentUser && Fb.auth.currentUser.email) || '').replace(USER_DOMAIN, ''))}</b></p><div class="fg"><div><label>كلمة المرور الجديدة</label><input id="np1" type="password"></div><div><label>تأكيد كلمة المرور</label><input id="np2" type="password"></div></div><br><button class="btn" onclick="changePass()">تغيير كلمة المرور</button>` :
     `<div class="fg"><div><label>اسم المستخدم الجديد</label><input id="nu" value="${esc((JSON.parse(localStorage.getItem(APP + '_auth') || '{}').u) || 'admin')}"></div><div><label>كلمة المرور الجديدة</label><input id="np1" type="password"></div><div><label>تأكيد كلمة المرور</label><input id="np2" type="password"></div></div><br><button class="btn" onclick="changePass()">حفظ بيانات الدخول</button>`}</div>
@@ -1208,6 +1230,18 @@ function settingsPage() {
   <textarea id="fbcfg" rows="5" style="width:100%;direction:ltr;font-family:monospace" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'>${cfg ? esc(JSON.stringify(cfg, null, 1)) : ''}</textarea><br><br>
   <button class="btn" onclick="setFb()">تفعيل الربط السحابي</button> ${!FIREBASE_CONFIG && cfg ? `<button class="btn s" onclick="localStorage.removeItem(APP+'_fbcfg');location.reload()">إلغاء الربط والعودة للمحلي</button>` : ''}
   ${Store.mode === 'fb' && localStorage.getItem(APP + '_db') ? ` <button class="btn t" onclick="uploadLocal()">رفع البيانات المحلية إلى السحابة</button>` : ''}</div>`;
+}
+let PER_Y = null;
+function periodsHTML() {
+  const y = PER_Y || +today().slice(0, 4), MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  return `<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><button class="btn s sm" onclick="perYear(-1)">◀ السنة السابقة</button><b style="font-size:17px">${y}</b><button class="btn s sm" onclick="perYear(1)">السنة التالية ▶</button></div>
+  <div class="pergrid">${MN.map((nm, i) => { const m = y + '-' + String(i + 1).padStart(2, '0'), o = periodOpen(m); return `<div class="per ${o ? 'on' : ''}"><div><b>${nm}</b> <span>${m}</span></div><div>${o ? '🔓 مفتوحة' : '🔒 مغلقة'}</div><button class="btn ${o ? 'r' : 'g'} sm" onclick="togglePeriod('${m}')">${o ? 'إغلاق الفترة' : 'فتح الفترة'}</button></div>`; }).join('')}</div>`;
+}
+function perYear(d) { PER_Y = (PER_Y || +today().slice(0, 4)) + d; $('#perBox').innerHTML = periodsHTML(); }
+function togglePeriod(m) {
+  const o = periodOpen(m); if (!confirm((o ? 'إغلاق' : 'فتح') + ' الفترة المحاسبية لشهر ' + m + '؟')) return;
+  Store.set.periods = Object.assign({}, Store.set.periods || {}, {[m]: o ? 'closed' : 'open'}); Store.saveSet();
+  $('#perBox').innerHTML = periodsHTML(); toast((o ? 'أُغلقت' : 'فُتحت') + ' فترة ' + m);
 }
 function saveSettings() {
   const s = Store.set, v = id => $('#' + id).value;
