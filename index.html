@@ -196,7 +196,7 @@ window.addEventListener('error',function(e){try{var el=document.getElementById('
 const FIREBASE_CONFIG = {apiKey: "AIzaSyBRA8dWogn0ZCJ8vvKOMh5NOvgVMED5Uvo", authDomain: "bonod-rboo.firebaseapp.com", projectId: "bonod-rboo", storageBucket: "bonod-rboo.firebasestorage.app", messagingSenderId: "55927940612", appId: "1:55927940612:web:d3289b75282319a9217751"};
 const USER_DOMAIN = "@bonod-rboo.app";
 const APP = 'bonod_rboo_v1';
-const APP_VER = '2026-12-12.3';
+const APP_VER = '2026-12-12.4';
 
 /* ================== أدوات عامة ================== */
 const $ = s => document.querySelector(s);
@@ -792,7 +792,7 @@ function rowsOf(k) {
 function listPage(k) {
   const E = ENT[k], st = LS[k] || (LS[k] = {q: '', from: '', to: ''}), hasDate = E.f.some(x => x.k === 'date');
   return `<div class="ph1"><span class="badge ${E.co}">${E.co === 'c' ? 'المقاولات' : 'النقليات'}</span><h2>${E.t}</h2>
-  <button class="btn ${E.co === 't' ? 't' : ''}" onclick="openForm('${k}')">＋ إضافة جديد</button>
+  <button class="btn ${E.co === 't' ? 't' : ''}" onclick="openForm('${k}')">＋ إضافة جديد</button>${/_purch$/.test(k) ? `<label class="btn g">📄 إدخال من ملف PDF<input type="file" accept="application/pdf,.pdf" class="hide" onchange="importPdf('${k}',this.files[0]);this.value=''"></label>` : ''}
   <button class="btn s" onclick="exportList('${k}')">⬇ Excel</button><button class="btn s" onclick="printList('${k}')">🖨 طباعة / PDF</button>${closeBtn()}</div>
   <div class="flt"><input id="q" placeholder="🔍 بحث..." value="${esc(st.q)}" oninput="LS['${k}'].q=this.value;$('#lt').innerHTML=listTable('${k}')">
   ${hasDate ? `من <input type="date" value="${st.from}" onchange="LS['${k}'].from=this.value;$('#lt').innerHTML=listTable('${k}')"> إلى <input type="date" value="${st.to}" onchange="LS['${k}'].to=this.value;$('#lt').innerHTML=listTable('${k}')">` : ''}</div>
@@ -843,6 +843,7 @@ function delRec(k, id) {
   const rr = Store.get(k, id) || {}; if (rr.posted && !rr.einv && !rr.ginv) return alert('السجل مرحّل ولا يمكن حذفه.'); if (rr.einv || rr.ginv) return alert('صدرت لهذا السجل فاتورة إلكترونية، فلا يمكن حذفه. للتصحيح أصدر إشعاراً دائناً من شاشة الفواتير الإلكترونية.');
   const u = usedBy(k, id); if (u) return alert('لا يمكن الحذف لأن هذا السجل مستخدم في: ' + u);
   if (!confirm('هل تريد حذف هذا السجل نهائياً؟')) return;
+  if (rr.pdf) Store.del('files', rr.pdf);
   Store.del(k, id); render(); toast('تم الحذف');
 }
 
@@ -874,7 +875,7 @@ function drawForm() {
   const st = !r.id ? '<span class="stt new">جديد — غير محفوظ</span>' : r.einv || r.ginv ? '<span class="stt post">🔒 مرحّل — صدرت له فاتورة إلكترونية</span>' : r.posted ? `<span class="stt post">🔒 مرحّل${r.postedAt ? ' بتاريخ ' + r.postedAt : ''}</span>` : edit ? '<span class="stt ed">✏️ وضع التعديل</span>' : `<span class="stt sv">محفوظ${tx ? ' — غير مرحّل' : ''}</span>`;
   const B = (ic, t, fn, on, cls = '') => `<button class="tbtn ${cls}" onclick="${fn}" ${on ? '' : 'disabled'}>${ic}<span>${t}</span></button>`;
   $('#modal').innerHTML = `<div class="mbox"><div class="tbar">
-    ${B('💾', 'حفظ', 'formSave()', edit, 'g')}${tx ? B('✅', 'ترحيل', 'formPost()', !lk, 'b') : ''}${B('✏️', 'تعديل', 'formEdit()', !edit && !lk)}${B('🖨', 'طباعة', 'formPrint()', true)}${B('✖', 'إغلاق', 'formClose()', true, 'r')}</div>
+    ${B('💾', 'حفظ', 'formSave()', edit, 'g')}${tx ? B('✅', 'ترحيل', 'formPost()', !lk, 'b') : ''}${B('✏️', 'تعديل', 'formEdit()', !edit && !lk)}${B('🖨', 'طباعة', 'formPrint()', true)}${r.pdf ? B('📎', 'الفاتورة الأصلية', `openPdf('${r.pdf}')`, true) : ''}${B('✖', 'إغلاق', 'formClose()', true, 'r')}</div>
     <h3>${E.t} ${r.no ? '— رقم ' + esc(r.no) : ''} ${st}</h3>
     <form id="mform" class="fg" oninput="formChange(event)" onchange="formChange(event)" onsubmit="return false">
     ${E.f.map(fd => `<div class="${fd.req ? 'req' : ''} ${fd.wide || fd.t === 'area' ? 'wide' : ''}"><label>${fd.l}</label>${inp(fd)}</div>`).join('')}</form>
@@ -930,7 +931,7 @@ function formPost() {
   drawForm(); render(); toast('تم الترحيل');
 }
 function formUnpost() { const pe = periodErr(EDIT.k, EDIT.r); if (pe) return alert(pe); if (!confirm('إلغاء ترحيل هذا السجل لإعادة تعديله؟')) return; const r = Store.get(EDIT.k, EDIT.r.id); r.posted = false; delete r.postedAt; EDIT.r = clone(Store.save(EDIT.k, r)); drawForm(); render(); toast('تم إلغاء الترحيل'); }
-function formClose() { if (EDIT && EDIT.edit && EDIT.r.id && !confirm('توجد تعديلات لم تُحفظ. إغلاق بدون حفظ؟')) return; closeModal(); }
+function formClose() { if (EDIT && EDIT.edit && EDIT.r.id && !confirm('توجد تعديلات لم تُحفظ. إغلاق بدون حفظ؟')) return; if (EDIT && !EDIT.r.id && EDIT.r.pdf) Store.del('files', EDIT.r.pdf); closeModal(); }
 function postRec(k, id) { const r = Store.get(k, id); if (!r || locked(r)) return; const pe = periodErr(k, r); if (pe) return alert(pe); if (!confirm('ترحيل السجل رقم ' + r.no + '؟ بعد الترحيل لا يمكن تعديله أو حذفه.')) return; r.posted = true; r.postedAt = today(); Store.save(k, r); render(); toast('تم الترحيل'); }
 function closeModal() { $('#modal').classList.add('hide'); $('#modal').innerHTML = ''; EDIT = null; }
 const closeBtn = () => `<button class="btn r" onclick="go('home')">✖ إغلاق</button>`;
@@ -972,6 +973,106 @@ function allAlerts() {
   return out.sort((a, b) => a.x - b.x);
 }
 function alertsPage() { const al = allAlerts(); return `<div class="ph1"><h2>التنبيهات</h2>${closeBtn()}</div><div class="card">${al.length ? al.map(a => `<div class="alert ${a.lvl}">${esc(a.msg)}</div>`).join('') : 'لا توجد تنبيهات'}<p style="color:var(--mut);font-size:13px">يتم التنبيه قبل ${Store.set.alertDays} يوماً من انتهاء الوثائق (يمكن تغييرها من الإعدادات).</p></div>`; }
+
+/* ================== إدخال فاتورة مشتريات من ملف PDF ================== */
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+async function needPdfLibs() {
+  if (!window.pdfjsLib) { await loadScript(PDFJS + 'build/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'build/pdf.worker.min.js'; }
+  if (!window.jsQR) await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');
+}
+/* فك رمز QR الخاص بهيئة الزكاة (TLV): 1 اسم البائع، 2 الرقم الضريبي، 3 التاريخ، 4 الإجمالي، 5 الضريبة */
+function tlvDecode(txt) {
+  try {
+    const b = Uint8Array.from(atob(String(txt).replace(/\s/g, '')), c => c.charCodeAt(0)), o = {};
+    let i = 0; while (i + 2 <= b.length) { const t = b[i], l = b[i + 1]; if (t < 1 || t > 9 || i + 2 + l > b.length) break; o[t] = new TextDecoder().decode(b.slice(i + 2, i + 2 + l)); i += 2 + l; if (t === 5) break; }
+    return o[1] && o[2] && o[4] ? o : null;
+  } catch (e) { return null; }
+}
+async function pdfScan(file) {
+  await needPdfLibs();
+  const buf = await file.arrayBuffer();
+  const doc = await pdfjsLib.getDocument({data: buf, cMapUrl: PDFJS + 'cmaps/', cMapPacked: true}).promise;
+  let qr = null, text = '';
+  const pages = Math.min(doc.numPages, 3);
+  for (let p = 1; p <= pages; p++) {
+    const pg = await doc.getPage(p);
+    try { const tc = await pg.getTextContent(); const rows = {}; tc.items.forEach(it => { const y = Math.round(it.transform[5] / 3); (rows[y] = rows[y] || []).push(it); }); text += Object.keys(rows).sort((a, b) => b - a).map(y => rows[y].sort((a, b) => a.transform[4] - b.transform[4]).map(x => x.str).join(' ')).join('\n') + '\n'; } catch (e) {}
+    if (qr) continue;
+    for (const sc of [2, 3, 1.3]) {
+      const vp = pg.getViewport({scale: sc}), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+      const cx = cv.getContext('2d', {willReadFrequently: true}); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({canvasContext: cx, viewport: vp}).promise;
+      let codes = [];
+      if ('BarcodeDetector' in window) { try { codes = (await new BarcodeDetector({formats: ['qr_code']}).detect(cv)).map(c => c.rawValue); } catch (e) {} }
+      if (!codes.length) { const im = cx.getImageData(0, 0, cv.width, cv.height), r = jsQR(im.data, cv.width, cv.height, {inversionAttempts: 'attemptBoth'}); if (r) codes = [r.data]; }
+      for (const c of codes) { const d = tlvDecode(c); if (d) { qr = d; break; } }
+      if (qr) break;
+    }
+  }
+  return {qr, text};
+}
+function pdfParseText(text) {
+  const t = text.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/،/g, ',');
+  const out = {};
+  const inv = t.match(/(?:رقم\s*الفاتورة|فاتورة\s*رقم|رقم\s*فاتورة|Invoice\s*(?:No\.?|Number|#))\s*[:：#\-]?\s*([A-Za-z0-9][A-Za-z0-9\-\/_.]{1,30})/i) || t.match(/([A-Za-z0-9\-\/_.]{1,30})\s*[:：]?\s*(?:رقم\s*الفاتورة|فاتورة\s*رقم)/);
+  if (inv) out.supinv = inv[1];
+  const vats = [...new Set((t.match(/(?<!\d)3\d{13}3(?!\d)/g) || []))].filter(v => v !== Store.set.vat);
+  if (vats.length) out.vatno = vats[0];
+  let d = t.match(/(20\d{2})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+  if (d) out.date = `${d[1]}-${d[2].padStart(2, '0')}-${d[3].padStart(2, '0')}`;
+  else if ((d = t.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](20\d{2})/))) out.date = `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`;
+  const nums = (t.match(/\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{1,2}/g) || []).map(x => Number(x.replace(/,/g, ''))).filter(x => x > 0 && x < 1e9);
+  if (nums.length) {
+    const total = Math.max(...nums), cand = r2(total * rate() / (100 + rate()));
+    out.total = total; const v = nums.find(x => Math.abs(x - cand) <= 0.05); out.vat = v !== undefined ? v : null;
+  }
+  return out;
+}
+async function importPdf(k, file) {
+  if (!file) return;
+  const co = k.slice(0, 1);
+  toast('جارٍ قراءة الفاتورة...');
+  let res;
+  try { res = await pdfScan(file); } catch (e) { return alert('تعذّرت قراءة الملف. تأكد أنه ملف PDF سليم، وأن الإنترنت متصل.'); }
+  const q = res.qr, tx = pdfParseText(res.text || '');
+  const src = q ? 'رمز QR' : 'نص الفاتورة';
+  const name = q ? q[1].trim() : '', vatno = q ? q[2].trim() : (tx.vatno || '');
+  let total = q ? n(q[4]) : n(tx.total), vat = q ? n(q[5]) : (tx.vat === null || tx.vat === undefined ? null : n(tx.vat));
+  const date = (q && q[3] && /^\d{4}-\d{2}-\d{2}/.test(q[3]) ? q[3].slice(0, 10) : tx.date) || today();
+  if (!total) return alert('لم أتمكن من قراءة بيانات من هذه الفاتورة (لا يوجد رمز QR ولا نص واضح). أدخلها يدوياً من «إضافة جديد».');
+  if (vat === null) vat = 0;
+  /* المورد: يُبحث عنه بالرقم الضريبي أو الاسم، وإن لم يوجد يُضاف */
+  const SK = co + '_suppliers';
+  let sup = Store.all(SK).find(s => vatno && String(s.vatno || '').trim() === vatno) || Store.all(SK).find(s => name && String(s.name || '').trim() === name);
+  let newSup = false;
+  if (!sup && (name || vatno)) { sup = Store.save(SK, {name: name || ('مورد ' + vatno), vatno}); newSup = true; }
+  /* البنود: الجزء الخاضع للضريبة + الجزء غير الخاضع إن وجد */
+  const base = r2(total - vat), taxable = vat ? r2(vat * 100 / rate()) : 0;
+  const lbl = 'مشتريات حسب فاتورة المورد' + (tx.supinv ? ' رقم ' + tx.supinv : '');
+  let lines;
+  if (!vat) lines = [{desc: lbl, qty: 1, price: base, vatOn: 'لا'}];
+  else if (Math.abs(taxable - base) <= 0.05) lines = [{desc: lbl, qty: 1, price: base, vatOn: 'نعم'}];
+  else lines = [{desc: lbl + ' (خاضع للضريبة)', qty: 1, price: taxable, vatOn: 'نعم'}, {desc: lbl + ' (غير خاضع)', qty: 1, price: r2(base - taxable), vatOn: 'لا'}].filter(l => l.price > 0);
+  /* إرفاق ملف PDF الأصلي (حتى 650 كيلوبايت) */
+  let pdf = '';
+  if (file.size <= 650 * 1024) {
+    const data = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(file); });
+    pdf = Store.save('files', {name: file.name, data, co, date: today()}).id;
+  }
+  openForm(k);
+  Object.assign(EDIT.r, {supp: sup ? sup.id : '', supinv: tx.supinv || '', date, method: 'آجل', lines, notes: 'مُدخلة من ملف PDF: ' + file.name, pdf, pdfName: pdf ? file.name : ''});
+  drawForm();
+  const f = $('#mform'), box = document.createElement('div');
+  box.className = 'note wide'; box.style.gridColumn = '1/-1';
+  box.innerHTML = `📄 قُرئت الفاتورة من <b>${src}</b>${q ? ' (بيانات دقيقة)' : ' (راجعها جيداً)'}: المورد <b>${esc(name || (sup && sup.name) || 'غير معروف — اختره')}</b>${vatno ? ' — رقمه الضريبي ' + esc(vatno) : ''}، الإجمالي <b>${fmt(total)}</b>، الضريبة <b>${fmt(vat)}</b>.${newSup ? '<br>• أُضيف المورد إلى قائمة الموردين.' : ''}${tx.supinv ? '' : '<br>• لم أجد رقم فاتورة المورد، اكتبه يدوياً.'}${pdf ? '<br>• أُرفق ملف الفاتورة الأصلي بالقيد.' : '<br>• الملف أكبر من 650 كيلوبايت فلم يُرفق.'}<br>راجع البيانات ثم اضغط <b>حفظ</b>.`;
+  if (f) f.prepend(box);
+}
+function openPdf(id) {
+  const f = Store.get('files', id); if (!f) return alert('ملف الفاتورة غير موجود.');
+  const b = atob(f.data.split(',')[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u], {type: 'application/pdf'})), w = window.open(url, '_blank');
+  if (!w) { const a = document.createElement('a'); a.href = url; a.download = f.name || 'فاتورة.pdf'; a.click(); }
+}
 
 /* ================== الحركات المالية ================== */
 function cashMoves(co) {
