@@ -156,6 +156,8 @@ body.printing #printArea{display:block;background:#fff;min-height:100vh;padding:
 .pergrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.per{border:1px solid #e3c4c4;background:#fdf3f3;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}.per span{color:var(--mut);font-size:12px}.per.on{border-color:#a9d8b8;background:#effaf2}
 
 .scanov{position:fixed;inset:0;background:rgba(10,20,30,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}.scanin{background:#fff;border-radius:14px;padding:18px;max-width:520px;width:100%;text-align:center}.scanin h3{margin:0 0 8px}
+
+#mform input.need{border:2px solid #c0392b;background:#fff4f4}
 </style>
 <script>
 (function(){function mem(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}}}}
@@ -198,7 +200,7 @@ window.addEventListener('error',function(e){try{var el=document.getElementById('
 const FIREBASE_CONFIG = {apiKey: "AIzaSyBRA8dWogn0ZCJ8vvKOMh5NOvgVMED5Uvo", authDomain: "bonod-rboo.firebaseapp.com", projectId: "bonod-rboo", storageBucket: "bonod-rboo.firebasestorage.app", messagingSenderId: "55927940612", appId: "1:55927940612:web:d3289b75282319a9217751"};
 const USER_DOMAIN = "@bonod-rboo.app";
 const APP = 'bonod_rboo_v1';
-const APP_VER = '2026-12-12.5';
+const APP_VER = '2026-12-12.6';
 
 /* ================== أدوات عامة ================== */
 const $ = s => document.querySelector(s);
@@ -394,8 +396,9 @@ const docLinesPrint = (co, title, r, info) => { const c = salesCalc(r);
 const linesCheck = r => salesLines(r).length ? ((r.lines || []).some(l => String(l.desc || '').trim() && !(n(l.qty) > 0 && n(l.price) > 0)) ? 'أكمل الكمية والسعر لكل بند' : '') : 'أضف بنداً واحداً على الأقل (البيان والكمية والسعر)';
 const purchEnt = co => ({
   t: 'فواتير المشتريات', co, lbl: 'no',
-  f: [NO(), DT('تاريخ الفاتورة'), f('supp', 'المورد', 'ref', {ref: co + '_suppliers', req: 1}), f('supinv', 'رقم فاتورة المورد'), f('method', 'طريقة الدفع', 'sel', {opts: MET3, def: 'آجل'}), f('lines', 'بنود الفاتورة', 'lines', {wide: 1, def: LINE0}), NOTES()],
-  cols: ['no', 'date', 'supp', 'supinv', 'method', 'amt', 'vat', 'total'], sum: ['amt', 'vat', 'total'], calc: salesCalc, check: linesCheck,
+  f: [NO(), DT('تاريخ الفاتورة'), f('supp', 'المورد', 'ref', {ref: co + '_suppliers', req: 1}), f('supinv', 'رقم فاتورة المورد', 'text', {req: 1}), f('method', 'طريقة الدفع', 'sel', {opts: MET3, def: 'آجل'}), f('lines', 'بنود الفاتورة', 'lines', {wide: 1, def: LINE0}), NOTES()],
+  cols: ['no', 'date', 'supp', 'supinv', 'method', 'amt', 'vat', 'total'], sum: ['amt', 'vat', 'total'], calc: salesCalc,
+  check: r => { const d = Store.all(co + '_purch').find(p => p.id !== r.id && p.supp === r.supp && String(p.supinv || '').trim() && String(p.supinv).trim() === String(r.supinv || '').trim()); return d ? 'فاتورة المورد رقم ' + r.supinv + ' مسجلة من قبل لنفس المورد (رقم القيد ' + d.no + ').' : linesCheck(r); },
   print: r => docLinesPrint(co, 'فاتورة مشتريات', r, [['رقم القيد', 'PU-' + r.no], ['التاريخ', r.date], ['المورد', refName(co + '_suppliers', r.supp)], ['الرقم الضريبي للمورد', (Store.get(co + '_suppliers', r.supp) || {}).vatno || ''], ['رقم فاتورة المورد', r.supinv || ''], ['طريقة الدفع', r.method || '']])
 });
 const pretEnt = co => ({
@@ -1016,7 +1019,8 @@ async function pdfScan(file) {
 function pdfParseText(text) {
   const t = text.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/،/g, ',');
   const out = {};
-  const inv = t.match(/(?:رقم\s*الفاتورة|فاتورة\s*رقم|رقم\s*فاتورة|Invoice\s*(?:No\.?|Number|#))\s*[:：#\-]?\s*([A-Za-z0-9][A-Za-z0-9\-\/_.]{1,30})/i) || t.match(/([A-Za-z0-9\-\/_.]{1,30})\s*[:：]?\s*(?:رقم\s*الفاتورة|فاتورة\s*رقم)/);
+  const LBL = '(?:رقم\\s*الفاتورة(?:\\s*الضريبية)?|فاتورة\\s*رقم|رقم\\s*فاتورة|الرقم\\s*المرجعي|رقم\\s*المستند|Invoice\\s*(?:No\\.?|Number|Num|#|ID)|Inv\\.?\\s*(?:No\\.?|#)|Bill\\s*No\\.?|Document\\s*No\\.?|Reference\\s*No\\.?)';
+  const inv = t.match(new RegExp(LBL + '\\s*[:：#\\-.]?\\s*([A-Za-z0-9][A-Za-z0-9\\-\\/_.]{0,30})', 'i')) || t.match(new RegExp('([A-Za-z0-9][A-Za-z0-9\\-\\/_.]{0,30})\\s*[:：]?\\s*' + LBL, 'i'));
   if (inv) out.supinv = inv[1];
   const vats = [...new Set((t.match(/(?<!\d)3\d{13}3(?!\d)/g) || []))].filter(v => v !== Store.set.vat);
   if (vats.length) out.vatno = vats[0];
@@ -1057,7 +1061,7 @@ function fillPurch(k, d, o) {
   if (!vat) lines = [{desc: lbl, qty: 1, price: base, vatOn: 'لا'}];
   else if (Math.abs(taxable - base) <= 0.05) lines = [{desc: lbl, qty: 1, price: base, vatOn: 'نعم'}];
   else lines = [{desc: lbl + ' (خاضع للضريبة)', qty: 1, price: taxable, vatOn: 'نعم'}, {desc: lbl + ' (غير خاضع)', qty: 1, price: r2(base - taxable), vatOn: 'لا'}].filter(l => l.price > 0);
-  const dup = sup && Store.all(k).find(p => p.supp === sup.id && p.date === d.date && Math.abs(salesCalc(p).total - total) < 0.01);
+  const dup = sup && Store.all(k).find(p => p.supp === sup.id && ((d.supinv && String(p.supinv || '').trim() === d.supinv) || (p.date === d.date && Math.abs(salesCalc(p).total - total) < 0.01)));
   let pdf = '', pdfName = '';
   if (o.att) { pdf = Store.save('files', {name: o.att.name, data: o.att.data, co, date: today()}).id; pdfName = o.att.name; }
   openForm(k);
@@ -1065,9 +1069,10 @@ function fillPurch(k, d, o) {
   drawForm();
   const f = $('#mform'), box = document.createElement('div');
   box.className = 'note wide'; box.style.gridColumn = '1/-1';
-  box.innerHTML = `${dup ? `<div style="color:#c0392b;font-weight:700;margin-bottom:6px">⚠️ تنبيه: يبدو أن هذه الفاتورة مُدخلة من قبل (رقم القيد ${esc(dup.no)} بنفس المورد والتاريخ والإجمالي). تأكد قبل الحفظ.</div>` : ''}📄 قُرئت الفاتورة من <b>${o.src}</b>${o.exact ? ' (بيانات دقيقة)' : ' (راجعها جيداً)'}: المورد <b>${esc(d.name || (sup && sup.name) || 'غير معروف — اختره')}</b>${d.vatno ? ' — رقمه الضريبي ' + esc(d.vatno) : ''}، التاريخ ${esc(d.date || '')}، الإجمالي <b>${fmt(total)}</b>، الضريبة <b>${fmt(vat)}</b>.${newSup ? '<br>• أُضيف المورد إلى قائمة الموردين.' : ''}${d.supinv ? '' : '<br>• اكتب <b>رقم فاتورة المورد</b> يدوياً.'}${pdf ? '<br>• أُرفق ' + (o.att.data.startsWith('data:image') ? 'تصوير الفاتورة' : 'ملف الفاتورة الأصلي') + ' بالقيد.' : (o.bigFile ? '<br>• الملف أكبر من 650 كيلوبايت فلم يُرفق.' : '')}
+  box.innerHTML = `${dup ? `<div style="color:#c0392b;font-weight:700;margin-bottom:6px">⚠️ تنبيه: يبدو أن هذه الفاتورة مُدخلة من قبل (رقم القيد ${esc(dup.no)} بنفس المورد والتاريخ والإجمالي). تأكد قبل الحفظ.</div>` : ''}📄 قُرئت الفاتورة من <b>${o.src}</b>${o.exact ? ' (بيانات دقيقة)' : ' (راجعها جيداً)'}: المورد <b>${esc(d.name || (sup && sup.name) || 'غير معروف — اختره')}</b>${d.vatno ? ' — رقمه الضريبي ' + esc(d.vatno) : ''}، التاريخ ${esc(d.date || '')}، الإجمالي <b>${fmt(total)}</b>، الضريبة <b>${fmt(vat)}</b>.${newSup ? '<br>• أُضيف المورد إلى قائمة الموردين.' : ''}${d.supinv ? '' : '<br>• <b style="color:#c0392b">اكتب رقم فاتورة المورد</b> في الخانة المحددة باللون الأحمر — رمز QR في الفواتير الضريبية لا يحتوي رقم الفاتورة.'}${pdf ? '<br>• أُرفق ' + (o.att.data.startsWith('data:image') ? 'تصوير الفاتورة' : 'ملف الفاتورة الأصلي') + ' بالقيد.' : (o.bigFile ? '<br>• الملف أكبر من 650 كيلوبايت فلم يُرفق.' : '')}
   ${pdf ? '' : `<br><label class="btn s sm" style="margin-top:6px">📷 إرفاق صورة الفاتورة<input type="file" accept="image/*" capture="environment" class="hide" onchange="attachImg(this.files[0])"></label>`}<br>راجع البيانات ثم اضغط <b>حفظ</b>.`;
   if (f) f.prepend(box);
+  if (!d.supinv) { const el = $('#mform [data-k="supinv"]'); if (el) { el.classList.add('need'); el.placeholder = 'اكتب رقم فاتورة المورد هنا'; el.addEventListener('input', () => el.classList.toggle('need', !el.value.trim())); setTimeout(() => { el.focus(); el.scrollIntoView({block: 'center'}); }, 80); } }
 }
 /* ضغط صورة وتحويلها إلى JPEG صغير */
 function imgToJpeg(src, max = 1400, q = 0.72) {
