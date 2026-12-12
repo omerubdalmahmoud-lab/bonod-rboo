@@ -196,7 +196,7 @@ window.addEventListener('error',function(e){try{var el=document.getElementById('
 const FIREBASE_CONFIG = {apiKey: "AIzaSyBRA8dWogn0ZCJ8vvKOMh5NOvgVMED5Uvo", authDomain: "bonod-rboo.firebaseapp.com", projectId: "bonod-rboo", storageBucket: "bonod-rboo.firebasestorage.app", messagingSenderId: "55927940612", appId: "1:55927940612:web:d3289b75282319a9217751"};
 const USER_DOMAIN = "@bonod-rboo.app";
 const APP = 'bonod_rboo_v1';
-const APP_VER = '2026-12-12.2';
+const APP_VER = '2026-12-12.3';
 
 /* ================== أدوات عامة ================== */
 const $ = s => document.querySelector(s);
@@ -1222,7 +1222,9 @@ function settingsPage() {
   <div class="card set"><h4>🔐 بيانات الدخول</h4>${Store.mode === 'fb' ? `<p>أنت في الوضع السحابي. اسم المستخدم: <b>${esc(((Fb.auth.currentUser && Fb.auth.currentUser.email) || '').replace(USER_DOMAIN, ''))}</b></p><div class="fg"><div><label>كلمة المرور الجديدة</label><input id="np1" type="password"></div><div><label>تأكيد كلمة المرور</label><input id="np2" type="password"></div></div><br><button class="btn" onclick="changePass()">تغيير كلمة المرور</button>` :
     `<div class="fg"><div><label>اسم المستخدم الجديد</label><input id="nu" value="${esc((JSON.parse(localStorage.getItem(APP + '_auth') || '{}').u) || 'admin')}"></div><div><label>كلمة المرور الجديدة</label><input id="np1" type="password"></div><div><label>تأكيد كلمة المرور</label><input id="np2" type="password"></div></div><br><button class="btn" onclick="changePass()">حفظ بيانات الدخول</button>`}</div>
   <div class="card set"><h4>🗄️ النسخ الاحتياطي</h4><p style="font-size:13.5px;color:var(--mut)">احفظ نسخة من كل البيانات في ملف على جهازك، ويمكنك استرجاعها في أي وقت.</p>
-    <button class="btn" onclick="backup()">⬇ تنزيل نسخة احتياطية</button> <label class="btn s">⬆ استرجاع نسخة<input type="file" accept=".json" class="hide" onchange="restore(this.files[0])"></label>
+    <div style="margin-bottom:10px;font-size:14px">📁 مجلد النسخ الاحتياطي: <b id="bkdir">${esc(localStorage.getItem(APP + '_bkname') || 'غير محدد (تُحفظ في التنزيلات)')}</b> <button class="btn s sm" onclick="pickBackupDir()">تحديد المجلد</button></div>
+    <div style="font-size:12.5px;color:var(--mut);margin-bottom:10px">على الكمبيوتر: بعد تحديد المجلد تُحفظ فيه كل نسخة، ويحفظ البرنامج نسخة تلقائية مرة كل يوم عند فتحه، إذا اخترت «السماح دائماً» عند سؤال المتصفح. آخر نسخة: ${esc(localStorage.getItem(APP + '_bklast') || '—')}</div>
+    <button class="btn" onclick="backup()">💾 حفظ نسخة احتياطية الآن</button> <label class="btn s">⬆ استرجاع نسخة<input type="file" accept=".json" class="hide" onchange="restore(this.files[0])"></label>
     <br><br><button class="btn r sm" onclick="wipe()">مسح كل البيانات</button></div></div>
   <div class="card set"><h4>🧾 الربط مع هيئة الزكاة (منصة فاتورة — المرحلة الثانية)</h4>
   <div class="note">حالة الربط: <b>المقاولات: غير مربوطة — النقليات: غير مربوطة</b><br>البرنامج جاهز للمرحلة الثانية: كل فاتورة لها رمز UUID، وعدّاد تسلسلي، وبصمة مرتبطة بالفاتورة السابقة، وملف XML بصيغة UBL 2.1، ورمز QR. يمكن تنزيل ملف XML لأي فاتورة من شاشة «الفواتير الإلكترونية».<br>الخطوة المتبقية للربط الفعلي: استخراج رمز التفعيل (OTP) من بوابة فاتورة لكل مؤسسة، ثم تفعيل خادم صغير يوقّع الفواتير ويرسلها للهيئة. تُفعَّل هذه الخطوة عند إبلاغ الهيئة لكم بموعد الربط.</div></div>
@@ -1257,9 +1259,29 @@ async function changePass() {
   if (Store.mode === 'fb') { try { await Fb.auth.currentUser.updatePassword(a); toast('تم تغيير كلمة المرور'); } catch (e) { toast('سجّل الخروج ثم الدخول مرة أخرى وأعد المحاولة'); } return; }
   const u = $('#nu').value.trim() || 'admin'; localStorage.setItem(APP + '_auth', JSON.stringify({u, h: await sha(a)})); toast('تم حفظ بيانات الدخول الجديدة');
 }
-function backup() {
-  const blob = new Blob([JSON.stringify({app: APP, date: new Date().toISOString(), db: Store.db, set: Store.set})], {type: 'application/json'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'نسخة-احتياطية-' + today() + '.json'; a.click();
+/* ================== النسخ الاحتياطي إلى مجلد ثابت (كروم / إيدج على الكمبيوتر) ================== */
+const BKDB = () => new Promise((res, rej) => { const q = indexedDB.open(APP + '_fs', 1); q.onupgradeneeded = () => q.result.createObjectStore('h'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+async function bkGet() { try { const db = await BKDB(); return await new Promise(r => { const t = db.transaction('h').objectStore('h').get('dir'); t.onsuccess = () => r(t.result || null); t.onerror = () => r(null); }); } catch (e) { return null; } }
+async function bkSet(h) { const db = await BKDB(); await new Promise(r => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(h, 'dir'); t.oncomplete = r; t.onerror = r; }); }
+async function pickBackupDir() {
+  if (!window.showDirectoryPicker) return alert('تحديد مجلد النسخ يعمل من متصفح كروم أو إيدج على الكمبيوتر. على الجوال تُحفظ النسخة في التنزيلات.');
+  try { const h = await showDirectoryPicker({id: 'bonodbk', mode: 'readwrite'}); await bkSet(h); localStorage.setItem(APP + '_bkname', h.name); $('#bkdir').textContent = h.name; toast('تم تحديد مجلد النسخ الاحتياطي: ' + h.name); } catch (e) {}
+}
+const bkData = () => JSON.stringify({app: APP, date: new Date().toISOString(), db: Store.db, set: Store.set});
+const bkName = () => { const d = new Date(), p = x => String(x).padStart(2, '0'); return `نسخة-احتياطية-${today()}-${p(d.getHours())}${p(d.getMinutes())}.json`; };
+async function bkWrite(h, ask) {
+  let p = await h.queryPermission({mode: 'readwrite'}); if (p !== 'granted' && ask) p = await h.requestPermission({mode: 'readwrite'}); if (p !== 'granted') return false;
+  const fh = await h.getFileHandle(bkName(), {create: true}), w = await fh.createWritable(); await w.write(bkData()); await w.close();
+  localStorage.setItem(APP + '_bklast', today()); return true;
+}
+async function backup() {
+  const h = await bkGet();
+  if (h) { try { if (await bkWrite(h, true)) return toast('تم حفظ النسخة الاحتياطية في مجلد: ' + h.name); } catch (e) {} }
+  const blob = new Blob([bkData()], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = bkName(); a.click();
+}
+async function autoBackup() {
+  try { if ($('#app').classList.contains('hide') || localStorage.getItem(APP + '_bklast') === today()) return; const h = await bkGet(); if (!h) return; if (await bkWrite(h, false)) toast('تم حفظ النسخة الاحتياطية اليومية في مجلد: ' + h.name); } catch (e) {}
 }
 function restore(file) {
   if (!file) return; const rd = new FileReader();
@@ -1355,7 +1377,7 @@ async function checkUpdate() {
     const u = new URL(location.href); u.searchParams.set('v', mm[1]); location.replace(u.toString());
   } catch (e) {}
 }
-window.addEventListener('DOMContentLoaded', () => { boot(); setTimeout(checkUpdate, 2500); setInterval(checkUpdate, 5 * 60 * 1000); });
+window.addEventListener('DOMContentLoaded', () => { boot(); setTimeout(checkUpdate, 2500); setInterval(checkUpdate, 5 * 60 * 1000); setTimeout(autoBackup, 15000); setInterval(autoBackup, 60 * 60 * 1000); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
 </body>
