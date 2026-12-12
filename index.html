@@ -196,6 +196,7 @@ window.addEventListener('error',function(e){try{var el=document.getElementById('
 const FIREBASE_CONFIG = {apiKey: "AIzaSyBRA8dWogn0ZCJ8vvKOMh5NOvgVMED5Uvo", authDomain: "bonod-rboo.firebaseapp.com", projectId: "bonod-rboo", storageBucket: "bonod-rboo.firebasestorage.app", messagingSenderId: "55927940612", appId: "1:55927940612:web:d3289b75282319a9217751"};
 const USER_DOMAIN = "@bonod-rboo.app";
 const APP = 'bonod_rboo_v1';
+const APP_VER = '2026-12-12.2';
 
 /* ================== أدوات عامة ================== */
 const $ = s => document.querySelector(s);
@@ -1344,7 +1345,18 @@ async function boot() {
   if (sessionStorage.getItem(APP + '_in') && sessionStorage.getItem(APP + '_co')) startApp(); else showLogin('');
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('printing')) return closePrint(); if (e.key === 'Escape' && EDIT) formClose(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && EDIT && EDIT.edit) { e.preventDefault(); formSave(); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && EDIT) { e.preventDefault(); formPrint(); } });
-window.addEventListener('DOMContentLoaded', boot);
+/* تحديث تلقائي: عند رفع نسخة جديدة تتحدث كل الأجهزة تلقائياً */
+async function checkUpdate() {
+  try {
+    if (location.protocol === 'file:') return;
+    const t = await (await fetch('index.html?nc=' + Date.now(), {cache: 'no-store'})).text();
+    const mm = t.match(/const APP_VER = '([^']+)'/); if (!mm || mm[1] === APP_VER) return;
+    if (EDIT && EDIT.edit) { toast('يتوفر تحديث جديد للبرنامج — سيُحدَّث بعد حفظ عملك'); return; }
+    const u = new URL(location.href); u.searchParams.set('v', mm[1]); location.replace(u.toString());
+  } catch (e) {}
+}
+window.addEventListener('DOMContentLoaded', () => { boot(); setTimeout(checkUpdate, 2500); setInterval(checkUpdate, 5 * 60 * 1000); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
 </body>
 </html>
