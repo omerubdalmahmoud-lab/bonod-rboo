@@ -154,6 +154,8 @@ body.printing #printArea{display:block;background:#fff;min-height:100vh;padding:
 .ltw{overflow-x:auto}.ltab{width:100%;border-collapse:collapse;margin-bottom:6px}.ltab th{background:#eef3f7;font-size:13px;padding:6px}.ltab td{padding:3px;border-bottom:1px solid #eceff3}.ltab td:first-child{width:24px;text-align:center}.ltab input,.ltab select{width:100%;min-width:60px;box-sizing:border-box}.ltab td:nth-child(2) input{min-width:180px}.ltab .lamt{white-space:nowrap;font-weight:700}
 
 .pergrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.per{border:1px solid #e3c4c4;background:#fdf3f3;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}.per span{color:var(--mut);font-size:12px}.per.on{border-color:#a9d8b8;background:#effaf2}
+
+.scanov{position:fixed;inset:0;background:rgba(10,20,30,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px}.scanin{background:#fff;border-radius:14px;padding:18px;max-width:520px;width:100%;text-align:center}.scanin h3{margin:0 0 8px}
 </style>
 <script>
 (function(){function mem(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}}}}
@@ -196,7 +198,7 @@ window.addEventListener('error',function(e){try{var el=document.getElementById('
 const FIREBASE_CONFIG = {apiKey: "AIzaSyBRA8dWogn0ZCJ8vvKOMh5NOvgVMED5Uvo", authDomain: "bonod-rboo.firebaseapp.com", projectId: "bonod-rboo", storageBucket: "bonod-rboo.firebasestorage.app", messagingSenderId: "55927940612", appId: "1:55927940612:web:d3289b75282319a9217751"};
 const USER_DOMAIN = "@bonod-rboo.app";
 const APP = 'bonod_rboo_v1';
-const APP_VER = '2026-12-12.4';
+const APP_VER = '2026-12-12.5';
 
 /* ================== أدوات عامة ================== */
 const $ = s => document.querySelector(s);
@@ -792,7 +794,7 @@ function rowsOf(k) {
 function listPage(k) {
   const E = ENT[k], st = LS[k] || (LS[k] = {q: '', from: '', to: ''}), hasDate = E.f.some(x => x.k === 'date');
   return `<div class="ph1"><span class="badge ${E.co}">${E.co === 'c' ? 'المقاولات' : 'النقليات'}</span><h2>${E.t}</h2>
-  <button class="btn ${E.co === 't' ? 't' : ''}" onclick="openForm('${k}')">＋ إضافة جديد</button>${/_purch$/.test(k) ? `<label class="btn g">📄 إدخال من ملف PDF<input type="file" accept="application/pdf,.pdf" class="hide" onchange="importPdf('${k}',this.files[0]);this.value=''"></label>` : ''}
+  <button class="btn ${E.co === 't' ? 't' : ''}" onclick="openForm('${k}')">＋ إضافة جديد</button>${/_purch$/.test(k) ? `<label class="btn g">📄 إدخال من ملف PDF<input type="file" accept="application/pdf,.pdf" class="hide" onchange="importPdf('${k}',this.files[0]);this.value=''"></label><button class="btn g" onclick="openScanBox()">🔫 قارئ الباركود</button><button class="btn g" onclick="openCamScan()">📷 مسح QR بالكاميرا</button>` : ''}
   <button class="btn s" onclick="exportList('${k}')">⬇ Excel</button><button class="btn s" onclick="printList('${k}')">🖨 طباعة / PDF</button>${closeBtn()}</div>
   <div class="flt"><input id="q" placeholder="🔍 بحث..." value="${esc(st.q)}" oninput="LS['${k}'].q=this.value;$('#lt').innerHTML=listTable('${k}')">
   ${hasDate ? `من <input type="date" value="${st.from}" onchange="LS['${k}'].from=this.value;$('#lt').innerHTML=listTable('${k}')"> إلى <input type="date" value="${st.to}" onchange="LS['${k}'].to=this.value;$('#lt').innerHTML=listTable('${k}')">` : ''}</div>
@@ -875,7 +877,7 @@ function drawForm() {
   const st = !r.id ? '<span class="stt new">جديد — غير محفوظ</span>' : r.einv || r.ginv ? '<span class="stt post">🔒 مرحّل — صدرت له فاتورة إلكترونية</span>' : r.posted ? `<span class="stt post">🔒 مرحّل${r.postedAt ? ' بتاريخ ' + r.postedAt : ''}</span>` : edit ? '<span class="stt ed">✏️ وضع التعديل</span>' : `<span class="stt sv">محفوظ${tx ? ' — غير مرحّل' : ''}</span>`;
   const B = (ic, t, fn, on, cls = '') => `<button class="tbtn ${cls}" onclick="${fn}" ${on ? '' : 'disabled'}>${ic}<span>${t}</span></button>`;
   $('#modal').innerHTML = `<div class="mbox"><div class="tbar">
-    ${B('💾', 'حفظ', 'formSave()', edit, 'g')}${tx ? B('✅', 'ترحيل', 'formPost()', !lk, 'b') : ''}${B('✏️', 'تعديل', 'formEdit()', !edit && !lk)}${B('🖨', 'طباعة', 'formPrint()', true)}${r.pdf ? B('📎', 'الفاتورة الأصلية', `openPdf('${r.pdf}')`, true) : ''}${B('✖', 'إغلاق', 'formClose()', true, 'r')}</div>
+    ${B('💾', 'حفظ', 'formSave()', edit, 'g')}${tx ? B('✅', 'ترحيل', 'formPost()', !lk, 'b') : ''}${B('✏️', 'تعديل', 'formEdit()', !edit && !lk)}${B('🖨', 'طباعة', 'formPrint()', true)}${r.pdf ? B('📎', /صورة/.test(r.pdfName || '') ? 'صورة الفاتورة' : 'الفاتورة الأصلية', `openPdf('${r.pdf}')`, true) : ''}${B('✖', 'إغلاق', 'formClose()', true, 'r')}</div>
     <h3>${E.t} ${r.no ? '— رقم ' + esc(r.no) : ''} ${st}</h3>
     <form id="mform" class="fg" oninput="formChange(event)" onchange="formChange(event)" onsubmit="return false">
     ${E.f.map(fd => `<div class="${fd.req ? 'req' : ''} ${fd.wide || fd.t === 'area' ? 'wide' : ''}"><label>${fd.l}</label>${inp(fd)}</div>`).join('')}</form>
@@ -1030,47 +1032,143 @@ function pdfParseText(text) {
 }
 async function importPdf(k, file) {
   if (!file) return;
-  const co = k.slice(0, 1);
   toast('جارٍ قراءة الفاتورة...');
   let res;
   try { res = await pdfScan(file); } catch (e) { return alert('تعذّرت قراءة الملف. تأكد أنه ملف PDF سليم، وأن الإنترنت متصل.'); }
   const q = res.qr, tx = pdfParseText(res.text || '');
-  const src = q ? 'رمز QR' : 'نص الفاتورة';
-  const name = q ? q[1].trim() : '', vatno = q ? q[2].trim() : (tx.vatno || '');
-  let total = q ? n(q[4]) : n(tx.total), vat = q ? n(q[5]) : (tx.vat === null || tx.vat === undefined ? null : n(tx.vat));
-  const date = (q && q[3] && /^\d{4}-\d{2}-\d{2}/.test(q[3]) ? q[3].slice(0, 10) : tx.date) || today();
-  if (!total) return alert('لم أتمكن من قراءة بيانات من هذه الفاتورة (لا يوجد رمز QR ولا نص واضح). أدخلها يدوياً من «إضافة جديد».');
-  if (vat === null) vat = 0;
-  /* المورد: يُبحث عنه بالرقم الضريبي أو الاسم، وإن لم يوجد يُضاف */
-  const SK = co + '_suppliers';
-  let sup = Store.all(SK).find(s => vatno && String(s.vatno || '').trim() === vatno) || Store.all(SK).find(s => name && String(s.name || '').trim() === name);
+  const data = {name: q ? q[1].trim() : '', vatno: q ? q[2].trim() : (tx.vatno || ''), total: q ? n(q[4]) : n(tx.total),
+    vat: q ? n(q[5]) : (tx.vat === null || tx.vat === undefined ? 0 : n(tx.vat)),
+    date: (q && q[3] && /^\d{4}-\d{2}-\d{2}/.test(q[3]) ? q[3].slice(0, 10) : tx.date) || today(), supinv: tx.supinv || ''};
+  if (!data.total) return alert('لم أتمكن من قراءة بيانات من هذه الفاتورة (لا يوجد رمز QR ولا نص واضح). أدخلها يدوياً من «إضافة جديد».');
+  let att = null;
+  if (file.size <= 650 * 1024) { const d = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(file); }); att = {name: file.name, data: d}; }
+  fillPurch(k, data, {src: q ? 'رمز QR' : 'نص الفاتورة', exact: !!q, att, bigFile: !att, note: 'مُدخلة من ملف PDF: ' + file.name});
+}
+/* تعبئة نموذج فاتورة المشتريات من بيانات مقروءة (PDF أو قارئ باركود أو كاميرا) */
+function fillPurch(k, d, o) {
+  const co = k.slice(0, 1), SK = co + '_suppliers';
+  if (CUR !== k) go(k);
+  let sup = Store.all(SK).find(s => d.vatno && String(s.vatno || '').trim() === d.vatno) || Store.all(SK).find(s => d.name && String(s.name || '').trim() === d.name);
   let newSup = false;
-  if (!sup && (name || vatno)) { sup = Store.save(SK, {name: name || ('مورد ' + vatno), vatno}); newSup = true; }
-  /* البنود: الجزء الخاضع للضريبة + الجزء غير الخاضع إن وجد */
-  const base = r2(total - vat), taxable = vat ? r2(vat * 100 / rate()) : 0;
-  const lbl = 'مشتريات حسب فاتورة المورد' + (tx.supinv ? ' رقم ' + tx.supinv : '');
+  if (!sup && (d.name || d.vatno)) { sup = Store.save(SK, {name: d.name || ('مورد ' + d.vatno), vatno: d.vatno}); newSup = true; }
+  const total = n(d.total), vat = n(d.vat), base = r2(total - vat), taxable = vat ? r2(vat * 100 / rate()) : 0;
+  const lbl = 'مشتريات حسب فاتورة المورد' + (d.supinv ? ' رقم ' + d.supinv : '');
   let lines;
   if (!vat) lines = [{desc: lbl, qty: 1, price: base, vatOn: 'لا'}];
   else if (Math.abs(taxable - base) <= 0.05) lines = [{desc: lbl, qty: 1, price: base, vatOn: 'نعم'}];
   else lines = [{desc: lbl + ' (خاضع للضريبة)', qty: 1, price: taxable, vatOn: 'نعم'}, {desc: lbl + ' (غير خاضع)', qty: 1, price: r2(base - taxable), vatOn: 'لا'}].filter(l => l.price > 0);
-  /* إرفاق ملف PDF الأصلي (حتى 650 كيلوبايت) */
-  let pdf = '';
-  if (file.size <= 650 * 1024) {
-    const data = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(file); });
-    pdf = Store.save('files', {name: file.name, data, co, date: today()}).id;
-  }
+  const dup = sup && Store.all(k).find(p => p.supp === sup.id && p.date === d.date && Math.abs(salesCalc(p).total - total) < 0.01);
+  let pdf = '', pdfName = '';
+  if (o.att) { pdf = Store.save('files', {name: o.att.name, data: o.att.data, co, date: today()}).id; pdfName = o.att.name; }
   openForm(k);
-  Object.assign(EDIT.r, {supp: sup ? sup.id : '', supinv: tx.supinv || '', date, method: 'آجل', lines, notes: 'مُدخلة من ملف PDF: ' + file.name, pdf, pdfName: pdf ? file.name : ''});
+  Object.assign(EDIT.r, {supp: sup ? sup.id : '', supinv: d.supinv || '', date: d.date || today(), method: 'آجل', lines, notes: o.note || '', pdf, pdfName});
   drawForm();
   const f = $('#mform'), box = document.createElement('div');
   box.className = 'note wide'; box.style.gridColumn = '1/-1';
-  box.innerHTML = `📄 قُرئت الفاتورة من <b>${src}</b>${q ? ' (بيانات دقيقة)' : ' (راجعها جيداً)'}: المورد <b>${esc(name || (sup && sup.name) || 'غير معروف — اختره')}</b>${vatno ? ' — رقمه الضريبي ' + esc(vatno) : ''}، الإجمالي <b>${fmt(total)}</b>، الضريبة <b>${fmt(vat)}</b>.${newSup ? '<br>• أُضيف المورد إلى قائمة الموردين.' : ''}${tx.supinv ? '' : '<br>• لم أجد رقم فاتورة المورد، اكتبه يدوياً.'}${pdf ? '<br>• أُرفق ملف الفاتورة الأصلي بالقيد.' : '<br>• الملف أكبر من 650 كيلوبايت فلم يُرفق.'}<br>راجع البيانات ثم اضغط <b>حفظ</b>.`;
+  box.innerHTML = `${dup ? `<div style="color:#c0392b;font-weight:700;margin-bottom:6px">⚠️ تنبيه: يبدو أن هذه الفاتورة مُدخلة من قبل (رقم القيد ${esc(dup.no)} بنفس المورد والتاريخ والإجمالي). تأكد قبل الحفظ.</div>` : ''}📄 قُرئت الفاتورة من <b>${o.src}</b>${o.exact ? ' (بيانات دقيقة)' : ' (راجعها جيداً)'}: المورد <b>${esc(d.name || (sup && sup.name) || 'غير معروف — اختره')}</b>${d.vatno ? ' — رقمه الضريبي ' + esc(d.vatno) : ''}، التاريخ ${esc(d.date || '')}، الإجمالي <b>${fmt(total)}</b>، الضريبة <b>${fmt(vat)}</b>.${newSup ? '<br>• أُضيف المورد إلى قائمة الموردين.' : ''}${d.supinv ? '' : '<br>• اكتب <b>رقم فاتورة المورد</b> يدوياً.'}${pdf ? '<br>• أُرفق ' + (o.att.data.startsWith('data:image') ? 'تصوير الفاتورة' : 'ملف الفاتورة الأصلي') + ' بالقيد.' : (o.bigFile ? '<br>• الملف أكبر من 650 كيلوبايت فلم يُرفق.' : '')}
+  ${pdf ? '' : `<br><label class="btn s sm" style="margin-top:6px">📷 إرفاق صورة الفاتورة<input type="file" accept="image/*" capture="environment" class="hide" onchange="attachImg(this.files[0])"></label>`}<br>راجع البيانات ثم اضغط <b>حفظ</b>.`;
   if (f) f.prepend(box);
 }
+/* ضغط صورة وتحويلها إلى JPEG صغير */
+function imgToJpeg(src, max = 1400, q = 0.72) {
+  return new Promise((ok, no) => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); ok(cv.toDataURL('image/jpeg', q)); }; im.onerror = no; im.src = src; });
+}
+async function attachImg(file) {
+  if (!file || !EDIT) return;
+  const url = URL.createObjectURL(file), data = await imgToJpeg(url); URL.revokeObjectURL(url);
+  if (EDIT.r.pdf) Store.del('files', EDIT.r.pdf);
+  EDIT.r.pdf = Store.save('files', {name: 'صورة-فاتورة-' + today() + '.jpg', data, co: EDIT.k.slice(0, 1), date: today()}).id; EDIT.r.pdfName = 'صورة الفاتورة';
+  readForm(); drawForm(); toast('أُرفقت صورة الفاتورة بالقيد');
+}
+/* ========== قراءة رمز QR بقارئ الباركود اليدوي (يعمل كلوحة مفاتيح) ========== */
+const KEYMAP = {Equal: ['=', '+'], Slash: ['/', '?'], Minus: ['-', '_'], Period: ['.', '>'], Comma: [',', '<'], Semicolon: [';', ':'], Quote: ["'", '"'], BracketLeft: ['[', '{'], BracketRight: [']', '}'], Backslash: ['\\', '|'], Backquote: ['`', '~'], Space: [' ', ' '], NumpadAdd: ['+', '+'], NumpadDivide: ['/', '/'], NumpadSubtract: ['-', '-'], NumpadDecimal: ['.', '.']};
+/* يحوّل ضغطة المفتاح إلى الحرف الإنجليزي الصحيح حتى لو كانت لغة لوحة المفاتيح عربية */
+function keyChar(e) {
+  const c = e.code || '', sh = e.shiftKey !== (e.getModifierState && e.getModifierState('CapsLock'));
+  if (/^Key[A-Z]$/.test(c)) return sh ? c[3] : c[3].toLowerCase();
+  if (/^Digit\d$/.test(c)) return e.shiftKey ? '' : c[5];
+  if (/^Numpad\d$/.test(c)) return c[6];
+  if (KEYMAP[c]) return KEYMAP[c][e.shiftKey ? 1 : 0];
+  return e.key && e.key.length === 1 ? e.key : '';
+}
+function qrPayload(raw) {
+  const t = String(raw || '').trim(); let q = tlvDecode(t);
+  if (!q) { const m = t.match(/[A-Za-z0-9+\/=]{40,}/); if (m) q = tlvDecode(m[0]); }
+  if (!q) return null;
+  return {name: q[1].trim(), vatno: q[2].trim(), total: n(q[4]), vat: n(q[5]), date: q[3] && /^\d{4}-\d{2}-\d{2}/.test(q[3]) ? q[3].slice(0, 10) : today(), supinv: ''};
+}
+function scanK() { const co = coNow(); return co + '_purch'; }
+function openScanBox() {
+  closeScanBox();
+  const d = document.createElement('div'); d.id = 'scanBox'; d.className = 'scanov';
+  d.innerHTML = `<div class="scanin"><h3>🔫 قراءة فاتورة مشتريات بقارئ الباركود</h3><p>وجّه قارئ الباركود إلى <b>رمز QR</b> المطبوع على فاتورة المورد واضغط زر القارئ.</p>
+  <input id="scanIn" autocomplete="off" placeholder="بانتظار القراءة..." style="width:100%;font-size:16px;direction:ltr"><div id="scanMsg" class="err" style="margin-top:8px"></div>
+  <div style="margin-top:12px;display:flex;gap:8px;justify-content:center"><button class="btn s" onclick="closeScanBox()">✖ إغلاق</button></div></div>`;
+  document.body.appendChild(d);
+  const inp = $('#scanIn'); let buf = '';
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); const p = qrPayload(buf); buf = ''; inp.value = '';
+      if (!p) { $('#scanMsg').textContent = 'لم تُقرأ الفاتورة. تأكد أنك قرأت رمز QR الخاص بالفاتورة الضريبية، وأن القارئ من نوع 2D.'; return; }
+      closeScanBox(); fillPurch(scanK(), p, {src: 'قارئ الباركود', exact: true, note: 'مُدخلة بقارئ الباركود'}); return; }
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const ch = keyChar(e); if (ch) { e.preventDefault(); buf += ch; inp.value = '•'.repeat(Math.min(buf.length, 40)); }
+  });
+  inp.addEventListener('paste', e => { e.preventDefault(); const p = qrPayload(e.clipboardData.getData('text')); if (!p) { $('#scanMsg').textContent = 'النص الملصوق ليس رمز فاتورة ضريبية.'; return; } closeScanBox(); fillPurch(scanK(), p, {src: 'رمز QR', exact: true, note: 'مُدخلة من رمز QR'}); });
+  setTimeout(() => inp.focus(), 50);
+}
+function closeScanBox() { const d = $('#scanBox'); if (d) d.remove(); stopCam(); }
+/* التقاط تلقائي: إذا قُرئ رمز بالقارئ وأنت في شاشة فواتير المشتريات بدون فتح نافذة القراءة */
+(function () {
+  let buf = '', last = 0;
+  document.addEventListener('keydown', e => {
+    if ($('#scanBox') || !/_purch$/.test(CUR || '') || EDIT) return;
+    const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+    const now = Date.now(); if (now - last > 80) buf = ''; last = now;
+    if (e.key === 'Enter') { if (buf.length >= 40) { const p = qrPayload(buf); if (p) { e.preventDefault(); fillPurch(CUR, p, {src: 'قارئ الباركود', exact: true, note: 'مُدخلة بقارئ الباركود'}); } } buf = ''; return; }
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const ch = keyChar(e); if (ch) buf += ch;
+  }, true);
+})();
+/* ========== قراءة رمز QR بكاميرا الجوال ========== */
+let CAM = null;
+function stopCam() { if (CAM) { CAM.stop = true; if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop()); CAM = null; } }
+async function openCamScan() {
+  closeScanBox();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return alert('الكاميرا غير متاحة في هذا المتصفح.');
+  const d = document.createElement('div'); d.id = 'scanBox'; d.className = 'scanov';
+  d.innerHTML = `<div class="scanin"><h3>📷 مسح رمز QR للفاتورة</h3><p>وجّه الكاميرا إلى رمز QR على فاتورة المورد وثبّتها قليلاً.</p>
+  <video id="camV" playsinline muted style="width:100%;max-height:60vh;background:#000;border-radius:10px"></video><div id="scanMsg" class="err" style="margin-top:8px"></div>
+  <div style="margin-top:12px;display:flex;gap:8px;justify-content:center"><button class="btn s" onclick="closeScanBox()">✖ إغلاق</button></div></div>`;
+  document.body.appendChild(d);
+  try { await needQrLib(); } catch (e) {}
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1080}}, audio: false}); }
+  catch (e) { $('#scanMsg').textContent = 'لم يُسمح باستخدام الكاميرا. اسمح للمتصفح بالوصول إلى الكاميرا ثم حاول مرة أخرى.'; return; }
+  CAM = {stream, stop: false};
+  const v = $('#camV'); v.srcObject = stream; await v.play().catch(() => {});
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', {willReadFrequently: true});
+  const det = 'BarcodeDetector' in window ? new BarcodeDetector({formats: ['qr_code']}) : null;
+  const loop = async () => {
+    if (!CAM || CAM.stop) return;
+    if (v.videoWidth) {
+      cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v, 0, 0);
+      let raw = '';
+      if (det) { try { const r = await det.detect(cv); if (r[0]) raw = r[0].rawValue; } catch (e) {} }
+      if (!raw && window.jsQR) { const im = cx.getImageData(0, 0, cv.width, cv.height), r = jsQR(im.data, cv.width, cv.height, {inversionAttempts: 'dontInvert'}); if (r) raw = r.data; }
+      if (raw) { const p = qrPayload(raw);
+        if (p) { const shot = await imgToJpeg(cv.toDataURL('image/jpeg', 0.9)); closeScanBox(); fillPurch(scanK(), p, {src: 'كاميرا الجوال', exact: true, att: {name: 'صورة-فاتورة-' + today() + '.jpg', data: shot}, note: 'مُدخلة بمسح رمز QR بالكاميرا'}); return; }
+        else $('#scanMsg').textContent = 'هذا الرمز ليس رمز فاتورة ضريبية سعودية.'; }
+    }
+    setTimeout(loop, 250);
+  };
+  loop();
+}
+async function needQrLib() { if (!window.jsQR) await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'); }
 function openPdf(id) {
   const f = Store.get('files', id); if (!f) return alert('ملف الفاتورة غير موجود.');
+  const mime = (f.data.match(/^data:([^;]+);/) || [])[1] || 'application/pdf';
   const b = atob(f.data.split(',')[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([u], {type: 'application/pdf'})), w = window.open(url, '_blank');
+  const url = URL.createObjectURL(new Blob([u], {type: mime})), w = window.open(url, '_blank');
   if (!w) { const a = document.createElement('a'); a.href = url; a.download = f.name || 'فاتورة.pdf'; a.click(); }
 }
 
